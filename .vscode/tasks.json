@@ -1,0 +1,46 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Run C++",
+            "type": "shell",
+            "command": "src=\"${file}\"; case \"$src\" in *.cpp) ;; *) src=\"${workspaceFolder}/cf.cpp\" ;; esac; bin=\"${src%.cpp}\"; g++ -std=c++20 -O2 -DONLINEJUDGE \"$src\" -o \"$bin\" && timeout 4s \"$bin\" < \"${workspaceFolder}/input.txt\" > \"${workspaceFolder}/output.txt\"",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "shared",
+                "clear": true,
+                "focus": false,
+                "showReuseMessage": false
+            },
+            "problemMatcher": [
+                "$gcc"
+            ]
+        },
+        {
+            "label": "Run C++ (Debug)",
+            "type": "shell",
+            "command": "src=\"${file}\"; case \"$src\" in *.cpp) ;; *) src=\"${workspaceFolder}/cf.cpp\" ;; esac; bin=\"${src%.cpp}\"; g++ -std=c++20 -g -fsanitize=address,undefined -D_GLIBCXX_DEBUG -fno-omit-frame-pointer -DONLINEJUDGE \"$src\" -o \"$bin\" && ASAN_OPTIONS=handle_abort=1:detect_leaks=0 UBSAN_OPTIONS=print_stacktrace=1 timeout 4s \"$bin\" < \"${workspaceFolder}/input.txt\" > \"${workspaceFolder}/output.txt\"",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "group": "build",
+            "presentation": {
+                "reveal": "always",
+                "panel": "shared",
+                "clear": true,
+                "focus": false,
+                "showReuseMessage": false
+            },
+            "problemMatcher": [
+                "$gcc"
+            ]
+        }
+    ]
+}

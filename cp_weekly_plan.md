@@ -1,0 +1,117 @@
+# 4-Week CP Refresh & Excellence Plan
+
+> Realistic cadence (~45–60 min/day, 1–2 problems/day) alongside work & other studies.
+>
+> **Rules:**
+> - Cap stuck time at **30 minutes** before checking a hint/editorial.
+> - After an AC, spend **5 minutes** checking if any manual loop can be replaced with C++20 STL.
+> - Keep **Sunday** as a rest/buffer day.
+
+---
+
+## Week 1: STL, Greedy & Binary Search *(Warm-up & Speed)*
+- **Mon:**
+  - [x] [Apartments](https://cses.fi/problemset/task/1084) *(CSES — two pointers)*
+  - [x] [Concert Tickets](https://cses.fi/problemset/task/1091) *(CSES — `multiset` + `upper_bound`)*
+- **Tue:**
+  - [x] [Traffic Lights](https://cses.fi/problemset/task/1163) *(CSES — dual `set`/`multiset`)*
+  - [x] [Room Allocation](https://cses.fi/problemset/task/1164) *(CSES — min-heap / `priority_queue`)*
+- **Wed:**
+  - [ ] [Factory Machines](https://cses.fi/problemset/task/1620) *(CSES — binary search on answer)*
+  - [ ] [Array Division](https://cses.fi/problemset/task/1085) *(CSES — binary search on answer)*
+- **Thu:**
+  - [ ] [Subarray Sums II](https://cses.fi/problemset/task/1661) *(CSES — prefix sums + `map`)*
+  - [ ] [Movie Festival II](https://cses.fi/problemset/task/1632) *(CSES — greedy + `multiset`)*
+- **Fri:**
+  - [ ] [Jumping Through Segments](https://codeforces.com/problemset/problem/1907/D) *(CF 1400)*
+  - [ ] [Schedule Management](https://codeforces.com/problemset/problem/1701/C) *(CF 1400)*
+- **Sat:**
+  - [ ] [Grouping Increases](https://codeforces.com/problemset/problem/1919/C) *(CF 1400)*
+  - [ ] [Tea Tasting](https://codeforces.com/problemset/problem/1795/C) *(CF 1500 — binary search + difference array)*
+- **Sun:** Off / finish any pending upsolve
+
+---
+
+## Week 2: Dynamic Programming *(State & Transition Clarity)*
+- **Mon:**
+  - [ ] [Minimizing Coins](https://cses.fi/problemset/task/1634) *(CSES)*
+  - [ ] [Coin Combinations II](https://cses.fi/problemset/task/1636) *(CSES — loop order & state invariants)*
+- **Tue:**
+  - [ ] [Book Shop](https://cses.fi/problemset/task/1158) *(CSES — 0/1 knapsack)*
+  - [ ] [Edit Distance](https://cses.fi/problemset/task/1639) *(CSES — 2D DP)*
+- **Wed:**
+  - [ ] [Removal Game](https://cses.fi/problemset/task/1097) *(CSES — interval DP)*
+  - [ ] [Projects](https://cses.fi/problemset/task/1140) *(CSES — weighted scheduling + `lower_bound`)*
+- **Thu:**
+  - [ ] [Increasing Subsequence](https://cses.fi/problemset/task/1145) *(CSES — $O(N \log N)$ LIS)*
+  - [ ] [Basketball Exercise](https://codeforces.com/problemset/problem/1195/C) *(CF 1400)*
+- **Fri:**
+  - [ ] [Block Sequence](https://codeforces.com/problemset/problem/1881/E) *(CF 1500)*
+  - [ ] [Mortal Kombat Tower](https://codeforces.com/problemset/problem/1418/C) *(CF 1500)*
+- **Sat:**
+  - [ ] [Sending a Sequence Over the Network](https://codeforces.com/problemset/problem/1741/E) *(CF 1600)*
+  - [ ] [Good Subarrays](https://codeforces.com/problemset/problem/1398/C) *(CF 1600)*
+- **Sun:** Off / upsolve
+
+---
+
+## Week 3: Graphs & Trees *(Clean Implementations)*
+- **Mon:**
+  - [ ] [Monsters](https://cses.fi/problemset/task/1194) *(CSES — multi-source BFS)*
+  - [ ] [Round Trip](https://cses.fi/problemset/task/1669) *(CSES — cycle reconstruction)*
+- **Tue:**
+  - [ ] [Flight Discount](https://cses.fi/problemset/task/1195) *(CSES — layered Dijkstra)*
+  - [ ] [Longest Flight Route](https://cses.fi/problemset/task/1680) *(CSES — topological sort + DAG DP)*
+- **Wed:**
+  - [ ] [Road Construction](https://cses.fi/problemset/task/1676) *(CSES — DSU)*
+  - [ ] [News Distribution](https://codeforces.com/problemset/problem/1167/C) *(CF 1400 — DSU)*
+- **Thu:**
+  - [ ] [Tree Diameter](https://cses.fi/problemset/task/1131) *(CSES)*
+  - [ ] [Tree Distances II](https://cses.fi/problemset/task/1133) *(CSES — rerooting DP)*
+- **Fri:**
+  - [ ] [Copil Copac Draws Trees](https://codeforces.com/problemset/problem/1830/A) *(CF 1400)*
+  - [ ] [Edgy Trees](https://codeforces.com/problemset/problem/1139/C) *(CF 1500)*
+- **Sat:**
+  - [ ] [Round Dance](https://codeforces.com/problemset/problem/1833/E) *(CF 1600)*
+  - [ ] [Linova and Kingdom](https://codeforces.com/problemset/problem/1336/A) *(CF 1600)*
+- **Sun:** Off / upsolve
+
+---
+
+## Week 4: Bitmasks, Math & Range Queries *(Pushing Beyond 1500)*
+- **Mon:**
+  - [ ] [Iva & Pav](https://codeforces.com/problemset/problem/1878/E) *(CF 1400 — bitmasks + binary search)*
+  - [ ] [Fortune Telling](https://codeforces.com/problemset/problem/1634/B) *(CF 1400 — XOR/parity invariant)*
+- **Tue:**
+  - [ ] [Factorials and Powers of Two](https://codeforces.com/problemset/problem/1646/C) *(CF 1500)*
+  - [ ] [AGAGA XOOORRR](https://codeforces.com/problemset/problem/1516/B) *(CF 1500)*
+- **Wed:**
+  - [ ] [Dynamic Range Minimum Queries](https://cses.fi/problemset/task/1649) *(CSES — segment tree)*
+  - [ ] [Salary Queries](https://cses.fi/problemset/task/1144) *(CSES — `oset` / coordinate-compressed BIT)*
+- **Thu:**
+  - [ ] [Row GCD](https://codeforces.com/problemset/problem/1458/A) *(CF 1600)*
+  - [ ] [Partitioning the Array](https://codeforces.com/problemset/problem/1920/C) *(CF 1600)*
+- **Fri:**
+  - [ ] [Tracking Segments](https://codeforces.com/problemset/problem/1843/E) *(CF 1600 — binary search + prefix sums)*
+  - [ ] [Parsa's Humongous Tree](https://codeforces.com/problemset/problem/1528/A) *(CF 1600 — tree DP)*
+- **Sat:**
+  - [ ] 1 timed **Codeforces Div. 2 Virtual** (focus on clean A–C/D execution)
+- **Sun:**
+  - [ ] Upsolve the first unsolved problem from Saturday's virtual
+
+---
+
+## Quick C++20 STL & Trap Cheat Sheet
+
+| Need | STL Tool | Complexity | Classic Trap |
+| :--- | :--- | :--- | :--- |
+| Sort / Reverse / Min-Max | `ranges::sort(v)`, `ranges::reverse(v)`, `*ranges::min_element(v)` | $O(N \log N)$ / $O(N)$ | — |
+| Deduplicate / Compress | `ranges::sort(v); v.erase(unique(all(v)), v.end());` | $O(N \log N)$ | Must sort before `unique` |
+| Binary search on sorted vector | `lower_bound(all(v), x)` ($\ge x$), `upper_bound(all(v), x)` ($> x$) | $O(\log N)$ | `lower_bound(all(st), x)` on a `set` is $O(N)$; use `st.lower_bound(x)` |
+| Maintain sorted multiset | `multiset<int>` + `.erase(ms.find(x))` | $O(\log N)$ | `ms.erase(x)` deletes **all** copies of `x` |
+| Min-heap | `priority_queue<int, vector<int>, greater<int>>` | $O(\log N)$ | Default `priority_queue` is max-heap |
+| Check membership (C++20) | `st.contains(x)`, `mp.contains(k)` | $O(\log N)$ / $O(1)$ | `mp[k]` inserts a default `0` if missing |
+| Order statistics ($k$-th, count $< x$) | `oset` (`pb_ds`): `*s.find_by_order(k)`, `s.order_of_key(x)` | $O(\log N)$ | Use `pair<int,int>` if duplicates needed |
+| Prefix sums / total sum | `partial_sum(all(v), p.begin())`, `accumulate(all(v), 0LL)` | $O(N)$ | `0` instead of `0LL` overflows 32-bit `int` |
+| Fast boolean DP / reachability | `bitset<N>` (`bs \|= (bs << w)`) | $O(N / 64)$ | `N` must be a compile-time constant |
+| Safe signed size (C++20) | `std::ssize(v)` | $O(1)$ | `v.size() - 1` underflows when `v` is empty |
