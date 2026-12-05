@@ -12,6 +12,19 @@ namespace __DEBUG_UTIL__
     // void print(signed short int x) { cerr << x; }
     // void print(unsigned short int x) { cerr << x; }
     void print(signed int x) { cerr << x; }
+#ifdef __SIZEOF_INT128__
+    void print(__uint128_t x) {
+        if (x == 0) { cerr << '0'; return; }
+        string s;
+        while (x) { s += char('0' + x % 10); x /= 10; }
+        reverse(s.begin(), s.end());
+        cerr << s;
+    }
+    void print(__int128_t x) {
+        if (x < 0) { cerr << '-'; print((__uint128_t)(-(x + 1)) + 1); return; }
+        print((__uint128_t)x);
+    }
+#endif
     // void print(unsigned int x) { cerr << x; }
     // void print(signed long int x) { cerr << x; }
     // void print(unsigned long int x) { cerr << x; }

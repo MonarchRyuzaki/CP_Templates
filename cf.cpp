@@ -35,6 +35,46 @@ typedef tree<pair<int, int>, null_type, less<pair<int, int>>, rb_tree_tag, tree_
 #define debug(...)
 #define debugArr(...)
 #endif
+#ifdef __SIZEOF_INT128__
+using i128 = __int128_t;
+using u128 = __uint128_t;
+istream &operator>>(istream &is, i128 &x) {
+    string s; is >> s;
+    bool neg = !s.empty() && s[0] == '-';
+    u128 v = 0;
+    for (size_t i = neg; i < s.size(); i++) v = v * 10 + (s[i] - '0');
+    x = neg ? (i128)(0 - v) : (i128)v;
+    return is;
+}
+ostream &operator<<(ostream &os, i128 x) {
+    if (x == 0) return os << '0';
+    u128 v = x < 0 ? (os << '-', -(u128)x) : (u128)x;
+    string s;
+    while (v) { s += char('0' + v % 10); v /= 10; }
+    reverse(s.begin(), s.end());
+    return os << s;
+}
+#else
+using i128 = long long;
+using u128 = unsigned long long;
+#endif
+template <typename C> auto sum(const C &c) {
+    using T = decay_t<decltype(*begin(c))>;
+    if constexpr (is_floating_point_v<T>) {
+        T res = 0;
+        for (const auto &v : c) res += v;
+        return res;
+    } else {
+        i128 res = 0;
+        for (const auto &v : c) res += v;
+        return res;
+    }
+}
+inline int bit(int i) { return 1LL << i; }
+[[nodiscard]] inline int get_bit(int x, int i) { return (x >> i) & 1; }
+[[nodiscard]] inline int set_bit(int x, int i) { return x | (1LL << i); }
+[[nodiscard]] inline int clear_bit(int x, int i) { return x & ~(1LL << i); }
+[[nodiscard]] inline int toggle_bit(int x, int i) { return x ^ (1LL << i); }
 
 mt19937 rng(chrono::steady_clock::now().time_since_epoch().count());
 int gcd(int a, int b) {
@@ -130,24 +170,33 @@ int dp[210][210][210];
 int ex[210][210];
 
 void solve() {
-    int ans = 0;
-    while (cin >> t) {
-        s.append(t);
+    cin >> n >> k;
+    vi a(n);
+    for (int i=0; i<n; i++){
+        cin >> a[i];
     }
-    n = sz(s);
-    for (int k = 1; k <= n; k++) {
-        bool ok = true;
-        for (int i = 0; i < k; i++) {
-            map<char, int> mpp;
-            for (int j = i; j < n; j+=k) {
-                mpp[s[j]]++;
+    auto f = [&](int t) -> bool {
+        int sum = 0;
+        for (int i = 0; i < n; i++) {
+            sum += t/a[i];
+            if (sum >= k) {
+                return true;
             }
-            if (sz(mpp) > 2) ok = false;
-            if (sz(mpp) == 2 && !mpp.contains('?')) ok = false; 
         }
-        if (ok) {
-            ans += k;
-            break;
+        debug(sum);
+        return sum >= k;
+    };
+    debug(a);
+    int low = 1, high = *max_element(all(a)) * k, ans = -1;
+    debug(low, high);
+    while (low <= high) {
+        int mid = (low + high) >> 1;
+        debug(low, mid, high);
+        if (f(mid)) {
+            ans = mid;
+            high = mid - 1;
+        } else {
+            low = mid + 1;
         }
     }
     cout << ans << endl;

@@ -17,8 +17,8 @@
   - [x] [Traffic Lights](https://cses.fi/problemset/task/1163) *(CSES — dual `set`/`multiset`)*
   - [x] [Room Allocation](https://cses.fi/problemset/task/1164) *(CSES — min-heap / `priority_queue`)*
 - **Wed:**
-  - [ ] [Factory Machines](https://cses.fi/problemset/task/1620) *(CSES — binary search on answer)*
-  - [ ] [Array Division](https://cses.fi/problemset/task/1085) *(CSES — binary search on answer)*
+  - [x] [Factory Machines](https://cses.fi/problemset/task/1620) *(CSES — binary search on answer)*
+  - [x] [Array Division](https://cses.fi/problemset/task/1085) *(CSES — binary search on answer)*
 - **Thu:**
   - [ ] [Subarray Sums II](https://cses.fi/problemset/task/1661) *(CSES — prefix sums + `map`)*
   - [ ] [Movie Festival II](https://cses.fi/problemset/task/1632) *(CSES — greedy + `multiset`)*

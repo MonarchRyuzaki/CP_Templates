@@ -34,6 +34,46 @@ typedef tree<pair<int, int>, null_type, less<pair<int, int>>, rb_tree_tag, tree_
 #define debug(...)
 #define debugArr(...)
 #endif
+#ifdef __SIZEOF_INT128__
+using i128 = __int128_t;
+using u128 = __uint128_t;
+istream &operator>>(istream &is, i128 &x) {
+    string s; is >> s;
+    bool neg = !s.empty() && s[0] == '-';
+    u128 v = 0;
+    for (size_t i = neg; i < s.size(); i++) v = v * 10 + (s[i] - '0');
+    x = neg ? (i128)(0 - v) : (i128)v;
+    return is;
+}
+ostream &operator<<(ostream &os, i128 x) {
+    if (x == 0) return os << '0';
+    u128 v = x < 0 ? (os << '-', -(u128)x) : (u128)x;
+    string s;
+    while (v) { s += char('0' + v % 10); v /= 10; }
+    reverse(s.begin(), s.end());
+    return os << s;
+}
+#else
+using i128 = long long;
+using u128 = unsigned long long;
+#endif
+template <typename C> auto sum(const C &c) {
+    using T = decay_t<decltype(*begin(c))>;
+    if constexpr (is_floating_point_v<T>) {
+        T res = 0;
+        for (const auto &v : c) res += v;
+        return res;
+    } else {
+        i128 res = 0;
+        for (const auto &v : c) res += v;
+        return res;
+    }
+}
+inline int bit(int i) { return 1LL << i; }
+[[nodiscard]] inline int get_bit(int x, int i) { return (x >> i) & 1; }
+[[nodiscard]] inline int set_bit(int x, int i) { return x | (1LL << i); }
+[[nodiscard]] inline int clear_bit(int x, int i) { return x & ~(1LL << i); }
+[[nodiscard]] inline int toggle_bit(int x, int i) { return x ^ (1LL << i); }
 
 mt19937 rng(chrono::steady_clock::now().time_since_epoch().count());
 int gcd(int a, int b) {if (b > a) {return gcd(b, a);} if (b == 0) {return a;} return gcd(b, a % b);}
