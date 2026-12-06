@@ -20,11 +20,11 @@
   - [x] [Factory Machines](https://cses.fi/problemset/task/1620) *(CSES — binary search on answer)*
   - [x] [Array Division](https://cses.fi/problemset/task/1085) *(CSES — binary search on answer)*
 - **Thu:**
-  - [ ] [Subarray Sums II](https://cses.fi/problemset/task/1661) *(CSES — prefix sums + `map`)*
-  - [ ] [Movie Festival II](https://cses.fi/problemset/task/1632) *(CSES — greedy + `multiset`)*
+  - [x] [Subarray Sums II](https://cses.fi/problemset/task/1661) *(CSES — prefix sums + `map`)*
+  - [x] [Movie Festival II](https://cses.fi/problemset/task/1632) *(CSES — greedy + `multiset`)*
 - **Fri:**
-  - [ ] [Jumping Through Segments](https://codeforces.com/problemset/problem/1907/D) *(CF 1400)*
-  - [ ] [Schedule Management](https://codeforces.com/problemset/problem/1701/C) *(CF 1400)*
+  - [x] [Jumping Through Segments](https://codeforces.com/problemset/problem/1907/D) *(CF 1400)*
+  - [x] [Schedule Management](https://codeforces.com/problemset/problem/1701/C) *(CF 1400)*
 - **Sat:**
   - [ ] [Grouping Increases](https://codeforces.com/problemset/problem/1919/C) *(CF 1400)*
   - [ ] [Tea Tasting](https://codeforces.com/problemset/problem/1795/C) *(CF 1500 — binary search + difference array)*
@@ -98,6 +98,16 @@
   - [ ] 1 timed **Codeforces Div. 2 Virtual** (focus on clean A–C/D execution)
 - **Sun:**
   - [ ] Upsolve the first unsolved problem from Saturday's virtual
+
+---
+
+## AoC Side Quests & Follow-Up Problems
+- **After AoC Day 5 *(State-Space BFS)*:**
+  - [x] [Two Buttons](https://codeforces.com/problemset/problem/520/B) *(CF 520B — 1400, BFS / reverse greedy)*
+  - [x] [Multiply and Rotate](https://atcoder.jp/contests/abc235/tasks/abc235_d) *(AtCoder ABC235 D — state-space BFS)*
+- **After AoC Day 6 *(Grid Reconstruction & Orientation Recovery)*:**
+  - [x] [Construct 2D Grid Matching Graph Layout](https://leetcode.com/problems/construct-2d-grid-matching-graph-layout/) *(LeetCode 3311 — Hard, graph-to-grid recovery)*
+  - [x] AoC Day 6 *(Grid reconstruction + 8-orientation `(u, v)` alignment; see [aoc_day6_notes.md](aoc_day6_notes.md))*
 
 ---
 
