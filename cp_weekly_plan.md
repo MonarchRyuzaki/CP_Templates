@@ -108,6 +108,7 @@
 - **After AoC Day 6 *(Grid Reconstruction & Orientation Recovery)*:**
   - [x] [Construct 2D Grid Matching Graph Layout](https://leetcode.com/problems/construct-2d-grid-matching-graph-layout/) *(LeetCode 3311 — Hard, graph-to-grid recovery)*
   - [x] AoC Day 6 *(Grid reconstruction + 8-orientation `(u, v)` alignment; see [aoc_day6_notes.md](aoc_day6_notes.md))*
+  - [ ] [Rotate and Flip](https://atcoder.jp/contests/abc189/tasks/abc189_e) *(AtCoder ABC189 E — ~1526, 2D affine transforms)*
 
 ---
 
