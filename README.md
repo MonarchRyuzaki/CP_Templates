@@ -54,6 +54,8 @@ Uses local JSON caches in `.cp_cache/` (7-day TTL for Kenkoooo & Codeforces; loc
 | `--limit` | `12` | Max problems to display |
 | `--random` | `false` | Shuffle matches instead of sorting |
 | `--refresh` | `false` | Force re-download of cached API / CSES data (preserves imported CSES statuses) |
+| `--no-spoilers` | `false` | Hide `[tags]` (CF/LC) and category column (CSES) in `pick` output |
+| `--spoilers` | `false` | Temporarily show `[tags]` even when `hints off` is active |
 
 **Useful Presets:**
 
@@ -190,6 +192,20 @@ python3 cp.py reset --save abc350_d --clear-samples
 - `--save <name>`: Copies `cf.cpp` into `solved/<name>.cpp` before resetting.
 - Restores `cf.cpp` from [Template.cpp](Template.cpp).
 - `--clear-samples`: Removes `.cp_samples/` so old tests aren't accidentally re-run on the next problem.
+
+---
+
+### 5. `hints` — Disable/Enable Spoilers Everywhere
+
+Want zero tag or technique hints while practicing?
+
+```bash
+python3 cp.py hints off      # hides [tags] in `pick` AND strips `— <hint>` from cp_weekly_plan.md
+python3 cp.py hints on       # restores all checklist hints and [tags]
+python3 cp.py hints status   # check current spoiler state
+```
+
+Or pass `--no-spoilers` / `--spoilers` per command on `pick` without changing the saved setting.
 
 ---
 

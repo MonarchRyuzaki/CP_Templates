@@ -32,6 +32,31 @@ SAMPLES_DIR = ROOT / ".cp_samples"
 SOLVED_DIR = ROOT / "solved"
 USER_AGENT = "Mozilla/5.0 (X11; Linux x86_64) cp-cli/1.0"
 DEFAULT_TTL_DAYS = 7
+CONFIG_PATH = CACHE_DIR / "config.json"
+PLAN_PATH = ROOT / "cp_weekly_plan.md"
+PLAN_HINTS_PATH = CACHE_DIR / "plan_hints.json"
+
+
+def _load_config() -> dict:
+    """Load CLI preferences from .cp_cache/config.json."""
+    if CONFIG_PATH.exists():
+        return json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+    return {}
+
+
+def _save_config(cfg: dict) -> None:
+    """Persist CLI preferences to .cp_cache/config.json."""
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    CONFIG_PATH.write_text(json.dumps(cfg, indent=2), encoding="utf-8")
+
+
+def _hide_spoilers(args: argparse.Namespace) -> bool:
+    """Determine whether topic/technique tags should be hidden for pick."""
+    if getattr(args, "spoilers", False):
+        return False
+    if getattr(args, "no_spoilers", False):
+        return True
+    return bool(_load_config().get("no_spoilers", False))
 
 
 def _http_get(url: str, timeout: int = 20) -> bytes:
@@ -131,9 +156,13 @@ def _cmd_pick_atcoder(args: argparse.Namespace) -> int:
         cid = p["contest_id"]
         if pid in solved:
             continue
-        if contest_filter != "all" and not cid.lower().startswith(contest_filter):
+        if "_" in pid:
+            canon_cid, _, canon_idx = pid.rpartition("_")
+        else:
+            canon_cid, canon_idx = cid, p.get("problem_index", "")
+        if contest_filter != "all" and not canon_cid.lower().startswith(contest_filter):
             continue
-        idx = p.get("problem_index", "").lower()
+        idx = canon_idx.lower()
         if tasks and idx not in tasks:
             continue
 
@@ -148,7 +177,7 @@ def _cmd_pick_atcoder(args: argparse.Namespace) -> int:
             if diff_val < args.min_diff or diff_val > args.max_diff:
                 continue
 
-        url = f"https://atcoder.jp/contests/{cid}/tasks/{pid}"
+        url = f"https://atcoder.jp/contests/{canon_cid}/tasks/{pid}"
         matches.append((pid, diff_val, p.get("name", pid), url))
 
     if args.random:
@@ -345,14 +374,18 @@ def _cmd_pick_cses(args: argparse.Namespace) -> int:
         print("No matching CSES tasks found.")
         return 0
 
+    hide = _hide_spoilers(args)
     mark = {"solved": "AC", "attempted": "WA", "unsolved": "--"}
     print(f"Showing {len(shown)} of {len(matches)} CSES matches:")
     for _, t in shown:
         st = mark.get(t.get("status", "unsolved"), "--")
-        print(
-            f"  {t['id']:<5} | {st} | {t['solved_count']:>6} AC | "
-            f"{t['category']:<23} | {t['title']} | {t['url']}"
-        )
+        if hide:
+            print(f"  {t['id']:<5} | {st} | {t['solved_count']:>6} AC | {t['title']} | {t['url']}")
+        else:
+            print(
+                f"  {t['id']:<5} | {st} | {t['solved_count']:>6} AC | "
+                f"{t['category']:<23} | {t['title']} | {t['url']}"
+            )
     return 0
 
 
@@ -589,15 +622,22 @@ def _cmd_pick_lc(args: argparse.Namespace) -> int:
         print("No matching LeetCode problems found.")
         return 0
 
+    hide = _hide_spoilers(args)
     mark = {"solved": "AC", "attempted": "WA", "unsolved": "--"}
     print(f"Showing {len(shown)} of {len(matches)} LeetCode matches:")
     for p in shown:
         st = mark.get(p.get("status", "unsolved"), "--")
-        tags_str = ", ".join(p.get("tags", [])[:4])
-        print(
-            f"  {p['id']:<5} | {p['difficulty']:<6} | {st} | {p['ac_rate']:5.1f}% | "
-            f"{p['title']} [{tags_str}] | {p['url']}"
-        )
+        if hide:
+            print(
+                f"  {p['id']:<5} | {p['difficulty']:<6} | {st} | {p['ac_rate']:5.1f}% | "
+                f"{p['title']} | {p['url']}"
+            )
+        else:
+            tags_str = ", ".join(p.get("tags", [])[:4])
+            print(
+                f"  {p['id']:<5} | {p['difficulty']:<6} | {st} | {p['ac_rate']:5.1f}% | "
+                f"{p['title']} [{tags_str}] | {p['url']}"
+            )
     return 0
 
 
@@ -664,9 +704,13 @@ def _cmd_pick_cf(args: argparse.Namespace, edu_only: bool) -> int:
         print("No matching Codeforces problems found.")
         return 0
 
+    hide = _hide_spoilers(args)
     print(f"Showing {len(shown)} of {len(matches)} Codeforces matches:")
     for key, rating, tags_str, title, url in shown:
-        print(f"  {key:<8} | {rating:4d} | {title} [{tags_str}] | {url}")
+        if hide:
+            print(f"  {key:<8} | {rating:4d} | {title} | {url}")
+        else:
+            print(f"  {key:<8} | {rating:4d} | {title} [{tags_str}] | {url}")
     return 0
 
 
@@ -954,6 +998,79 @@ def _cmd_reset(args: argparse.Namespace) -> int:
     return 0
 
 
+_HINT_LINK_RE = re.compile(r"(\[[^\]]+\]\((https?://[^)]+)\)\s*\*\()([^)*]+?)(\)\*)")
+
+
+def _cmd_hints(args: argparse.Namespace) -> int:
+    """Toggle technique/tag spoilers in CLI pick output and cp_weekly_plan.md."""
+    cfg = _load_config()
+    saved: dict[str, str] = {}
+    if PLAN_HINTS_PATH.exists():
+        saved = json.loads(PLAN_HINTS_PATH.read_text(encoding="utf-8"))
+
+    if args.mode == "status":
+        state = "OFF (spoilers hidden)" if cfg.get("no_spoilers") else "ON (spoilers shown)"
+        print(f"Hints: {state} | {len(saved)} checklist hints archived")
+        return 0
+
+    if not PLAN_PATH.exists():
+        raise RuntimeError(f"Plan file not found: {PLAN_PATH}")
+    text = PLAN_PATH.read_text(encoding="utf-8")
+
+    if args.mode == "off":
+        cfg["no_spoilers"] = True
+        _save_config(cfg)
+
+        changed = 0
+        out_lines = []
+        for line in text.splitlines(keepends=True):
+            if re.match(r"^\s*-\s+", line):
+                def _strip(m: re.Match[str]) -> str:
+                    nonlocal changed
+                    prefix, url, inner, suffix = m.group(1), m.group(2), m.group(3), m.group(4)
+                    if " — " not in inner:
+                        return m.group(0)
+                    label, hint = inner.split(" — ", 1)
+                    saved[f"{url}||{label}"] = hint
+                    changed += 1
+                    return f"{prefix}{label}{suffix}"
+
+                line = _HINT_LINK_RE.sub(_strip, line)
+            out_lines.append(line)
+
+        CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        PLAN_HINTS_PATH.write_text(json.dumps(saved, indent=2), encoding="utf-8")
+        PLAN_PATH.write_text("".join(out_lines), encoding="utf-8")
+        print(f"Spoilers OFF: hid {changed} hint(s) in {PLAN_PATH.name} and disabled [tags] in `pick`.")
+        return 0
+
+    # args.mode == "on"
+    cfg["no_spoilers"] = False
+    _save_config(cfg)
+
+    restored = 0
+    out_lines = []
+    for line in text.splitlines(keepends=True):
+        if re.match(r"^\s*-\s+", line):
+            def _restore(m: re.Match[str]) -> str:
+                nonlocal restored
+                prefix, url, inner, suffix = m.group(1), m.group(2), m.group(3), m.group(4)
+                if " — " in inner:
+                    return m.group(0)
+                hint = saved.get(f"{url}||{inner}")
+                if not hint:
+                    return m.group(0)
+                restored += 1
+                return f"{prefix}{inner} — {hint}{suffix}"
+
+            line = _HINT_LINK_RE.sub(_restore, line)
+        out_lines.append(line)
+
+    PLAN_PATH.write_text("".join(out_lines), encoding="utf-8")
+    print(f"Spoilers ON: restored {restored} hint(s) in {PLAN_PATH.name} and enabled [tags] in `pick`.")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Construct CLI argument parser."""
     parser = argparse.ArgumentParser(
@@ -1007,6 +1124,18 @@ def build_parser() -> argparse.ArgumentParser:
     p_pick.add_argument("--limit", type=int, default=12, help="Number of results to print (default: 12).")
     p_pick.add_argument("--random", action="store_true", help="Shuffle matches instead of sorting.")
     p_pick.add_argument("--refresh", action="store_true", help="Force refresh cached API/CSES data.")
+    p_pick.add_argument(
+        "--no-spoilers",
+        "--hide-tags",
+        dest="no_spoilers",
+        action="store_true",
+        help="Hide [tags] and CSES categories in output.",
+    )
+    p_pick.add_argument(
+        "--spoilers",
+        action="store_true",
+        help="Show [tags] even when `hints off` is active.",
+    )
 
     p_import_cses = sub.add_parser(
         "import-cses",
@@ -1037,6 +1166,9 @@ def build_parser() -> argparse.ArgumentParser:
     p_reset.add_argument("--save", default="", help="Save current cf.cpp into solved/<name>.cpp before resetting.")
     p_reset.add_argument("--clear-samples", action="store_true", help="Also clear .cp_samples/.")
 
+    p_hints = sub.add_parser("hints", help="Toggle technique spoilers in `pick` output and cp_weekly_plan.md.")
+    p_hints.add_argument("mode", choices=["on", "off", "status"], help="Turn spoilers on, off, or check status.")
+
     return parser
 
 
@@ -1064,6 +1196,8 @@ def main() -> int:
             return _cmd_test(args)
         if args.cmd == "reset":
             return _cmd_reset(args)
+        if args.cmd == "hints":
+            return _cmd_hints(args)
     except RuntimeError as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 1
