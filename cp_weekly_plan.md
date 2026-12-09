@@ -3,6 +3,7 @@
 > Realistic cadence (~45–60 min/day, 1–2 problems/day) alongside work & other studies.
 >
 > **Rules:**
+> - **Zero ad-hoc riddles:** Every problem here teaches a **reusable technique, DP state, or data structure**—no one-off greedy/parity tricks.
 > - Cap stuck time at **30 minutes** before checking a hint/editorial.
 > - After an AC, spend **5 minutes** checking if any manual loop can be replaced with C++20 STL.
 > - Keep **Sunday** as a rest/buffer day.
@@ -26,7 +27,7 @@
   - [x] [Jumping Through Segments](https://codeforces.com/problemset/problem/1907/D) *(CF 1400)*
   - [x] [Schedule Management](https://codeforces.com/problemset/problem/1701/C) *(CF 1400)*
 - **Sat:**
-  - [ ] [Grouping Increases](https://codeforces.com/problemset/problem/1919/C) *(CF 1400)*
+  - [ ] [Maximum Subarray Sum II](https://cses.fi/problemset/task/1644) *(CSES — prefix sums + sliding-window `multiset`)*
   - [ ] [Tea Tasting](https://codeforces.com/problemset/problem/1795/C) *(CF 1500 — binary search + difference array)*
 - **Sun:** Off / finish any pending upsolve
 
@@ -64,38 +65,38 @@
   - [ ] [Longest Flight Route](https://cses.fi/problemset/task/1680) *(CSES — topological sort + DAG DP)*
 - **Wed:**
   - [ ] [Road Construction](https://cses.fi/problemset/task/1676) *(CSES — DSU)*
-  - [ ] [News Distribution](https://codeforces.com/problemset/problem/1167/C) *(CF 1400 — DSU)*
+  - [ ] [Company Queries II](https://cses.fi/problemset/task/1688) *(CSES — Binary Lifting / LCA)*
 - **Thu:**
   - [ ] [Tree Diameter](https://cses.fi/problemset/task/1131) *(CSES)*
   - [ ] [Tree Distances II](https://cses.fi/problemset/task/1133) *(CSES — rerooting DP)*
 - **Fri:**
-  - [ ] [Copil Copac Draws Trees](https://codeforces.com/problemset/problem/1830/A) *(CF 1400)*
-  - [ ] [Edgy Trees](https://codeforces.com/problemset/problem/1139/C) *(CF 1500)*
+  - [ ] [Copil Copac Draws Trees](https://codeforces.com/problemset/problem/1830/A) *(CF 1400 — tree DFS DP with edge-order state)*
+  - [ ] [Edgy Trees](https://codeforces.com/problemset/problem/1139/C) *(CF 1500 — complementary counting + DSU)*
 - **Sat:**
-  - [ ] [Round Dance](https://codeforces.com/problemset/problem/1833/E) *(CF 1600)*
-  - [ ] [Linova and Kingdom](https://codeforces.com/problemset/problem/1336/A) *(CF 1600)*
+  - [ ] [Round Dance](https://codeforces.com/problemset/problem/1833/E) *(CF 1600 — cycle vs path component classification)*
+  - [ ] [Distinct Colors](https://cses.fi/problemset/task/1139) *(CSES — Small-to-Large Merging on trees)*
 - **Sun:** Off / upsolve
 
 ---
 
 ## Week 4: Bitmasks, Math & Range Queries *(Pushing Beyond 1500)*
 - **Mon:**
-  - [ ] [Iva & Pav](https://codeforces.com/problemset/problem/1878/E) *(CF 1400 — bitmasks + binary search)*
-  - [ ] [Fortune Telling](https://codeforces.com/problemset/problem/1634/B) *(CF 1400 — XOR/parity invariant)*
+  - [ ] [Iva & Pav](https://codeforces.com/problemset/problem/1878/E) *(CF 1400 — bitmasks + binary search on monotonic AND)*
+  - [ ] [Maximum Xor Subarray](https://cses.fi/problemset/task/1655) *(CSES — prefix XOR + Binary Trie)*
 - **Tue:**
-  - [ ] [Factorials and Powers of Two](https://codeforces.com/problemset/problem/1646/C) *(CF 1500)*
-  - [ ] [AGAGA XOOORRR](https://codeforces.com/problemset/problem/1516/B) *(CF 1500)*
+  - [ ] [Factorials and Powers of Two](https://codeforces.com/problemset/problem/1646/C) *(CF 1500 — subset enumeration + popcount)*
+  - [ ] [Elevator Rides](https://cses.fi/problemset/task/1653) *(CSES — Bitmask DP over subsets)*
 - **Wed:**
   - [ ] [Dynamic Range Minimum Queries](https://cses.fi/problemset/task/1649) *(CSES — segment tree)*
   - [ ] [Salary Queries](https://cses.fi/problemset/task/1144) *(CSES — `oset` / coordinate-compressed BIT)*
 - **Thu:**
-  - [ ] [Row GCD](https://codeforces.com/problemset/problem/1458/A) *(CF 1600)*
-  - [ ] [Partitioning the Array](https://codeforces.com/problemset/problem/1920/C) *(CF 1600)*
+  - [ ] [Row GCD](https://codeforces.com/problemset/problem/1458/A) *(CF 1600 — $\gcd$ difference invariance)*
+  - [ ] [Partitioning the Array](https://codeforces.com/problemset/problem/1920/C) *(CF 1600 — modular congruence $\to \gcd$ of differences)*
 - **Fri:**
-  - [ ] [Tracking Segments](https://codeforces.com/problemset/problem/1843/E) *(CF 1600 — binary search + prefix sums)*
-  - [ ] [Parsa's Humongous Tree](https://codeforces.com/problemset/problem/1528/A) *(CF 1600 — tree DP)*
+  - [ ] [Tracking Segments](https://codeforces.com/problemset/problem/1843/E) *(CF 1600 — binary search on time + prefix sums)*
+  - [ ] [Parsa's Humongous Tree](https://codeforces.com/problemset/problem/1528/A) *(CF 1600 — endpoint convexity + tree DP)*
 - **Sat:**
-  - [ ] 1 timed **Codeforces Div. 2 Virtual** (focus on clean A–C/D execution)
+  - [ ] 1 timed **AtCoder ABC (C–F) or Educational Codeforces Virtual** *(clean DP, graphs, math & data structures — minimal ad-hoc)*
 - **Sun:**
   - [ ] Upsolve the first unsolved problem from Saturday's virtual
 

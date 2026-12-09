@@ -1,0 +1,9 @@
+# cp.py working files & personal caches
+.cp_cache/
+.cp_samples/
+solved/
+
+# Compiled binaries
+cf
+*.exe
+*.out
