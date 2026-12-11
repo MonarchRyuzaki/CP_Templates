@@ -15,6 +15,7 @@ typedef tree<pair<int, int>, null_type, less<pair<int, int>>, rb_tree_tag, tree_
 #define ppf pop_front
 #define pii pair<int, int>
 #define all(x) x.begin(), x.end()
+#define all1(x) (x).begin() + 1, (x).end()
 #define mii map<int, int>
 #define vi vector<int>
 #define vs vector<string>

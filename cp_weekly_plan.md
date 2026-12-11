@@ -27,16 +27,16 @@
   - [x] [Jumping Through Segments](https://codeforces.com/problemset/problem/1907/D) *(CF 1400)*
   - [x] [Schedule Management](https://codeforces.com/problemset/problem/1701/C) *(CF 1400)*
 - **Sat:**
-  - [ ] [Maximum Subarray Sum II](https://cses.fi/problemset/task/1644) *(CSES — prefix sums + sliding-window `multiset`)*
-  - [ ] [Tea Tasting](https://codeforces.com/problemset/problem/1795/C) *(CF 1500 — binary search + difference array)*
+  - [x] [Maximum Subarray Sum II](https://cses.fi/problemset/task/1644) *(CSES — prefix sums + sliding-window `multiset`)*
+  - [x] [Tea Tasting](https://codeforces.com/problemset/problem/1795/C) *(CF 1500 — binary search + difference array)*
 - **Sun:** Off / finish any pending upsolve
 
 ---
 
 ## Week 2: Dynamic Programming *(State & Transition Clarity)*
 - **Mon:**
-  - [ ] [Minimizing Coins](https://cses.fi/problemset/task/1634) *(CSES — unbounded)*
-  - [ ] [Coin Combinations II](https://cses.fi/problemset/task/1636) *(CSES — loop order & state invariants)*
+  - [x] [Minimizing Coins](https://cses.fi/problemset/task/1634) *(CSES — unbounded)*
+  - [x] [Coin Combinations II](https://cses.fi/problemset/task/1636) *(CSES — loop order & state invariants)*
 - **Tue:**
   - [ ] [Book Shop](https://cses.fi/problemset/task/1158) *(CSES — 0/1 knapsack)*
   - [ ] [Edit Distance](https://cses.fi/problemset/task/1639) *(CSES — 2D DP)*
