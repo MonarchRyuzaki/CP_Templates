@@ -37,17 +37,17 @@ Uses local JSON caches in `.cp_cache/` (7-day TTL for Kenkoooo & Codeforces; loc
 
 | Flag | Default | Description |
 | :--- | :--- | :--- |
-| `--source` | `atcoder` | `atcoder`, `cf-edu` (Educational Rounds only), `cf`, `cses`, or `lc` |
+| `--source` | `atcoder` | `atcoder`, `cf-edu` (Educational Rounds only), `cf`, `cses`, `lc`, or `cpalgo` |
 | `--contest` | `abc` | AtCoder contest prefix (`abc`, `dp` for EDPC, `all`, or e.g. `abc3`) |
 | `--task` | `d,e,f` | AtCoder task indices (comma-separated, or `all`) |
 | `--min-diff` | `1000` | Minimum IRT difficulty (AtCoder) or rating (CF) |
 | `--max-diff` | `1600` | Maximum IRT difficulty (AtCoder) or rating (CF) |
 | `--difficulty` | `all` | LeetCode difficulty (`easy`, `medium`, `hard`, comma-separated, or `all`) |
 | `--include-paid` | `false` | Include LeetCode Premium problems |
-| `--tags` | `""` | CF/LC comma-separated tags (e.g., `dp,graphs,trees`; `list` for LC tags) |
+| `--tags` | `""` | CF/LC tags or `cpalgo` platforms (e.g., `dp,graphs`, `cf,spoj,uva`; `list` for LC/`cpalgo`) |
 | `--all-tags` | `false` | Require **all** tags in `--tags` instead of **any** |
-| `--exclude-tags` | `""` | CF/LC tags to filter out (e.g., `"constructive algorithms,games"`) |
-| `--category` | `""` | CSES category substring(s), e.g. `dp,tree`, or `list` for progress breakdown |
+| `--exclude-tags` | `""` | CF/LC tags or `cpalgo` platforms to exclude (e.g., `"constructive algorithms,games"`) |
+| `--category` | `""` | CSES/`cpalgo` category or topic substring(s), e.g. `dp,tree`, or `list` for stats |
 | `--status` | `unsolved` | CSES/LC personal status (`unsolved`, `attempted`, `solved`, `all`) |
 | `--sort` | `order` | CSES/LC sort: `order`, `solves` (AC/rate desc), or `hardest` (AC rate asc) |
 | `--user` | `""` | AtCoder/CF handle — excludes problems you already AC'd |
@@ -76,6 +76,11 @@ python3 cp.py pick --source cses --category dp,tree --status unsolved
 # LeetCode free Medium/Hard DP or Graph problems (supports shorthands: dp, dsu, bfs, dfs, bit, segtree)
 python3 cp.py pick --source lc --tags list
 python3 cp.py pick --source lc --difficulty hard --tags dp,graph,union-find --random
+
+# CP-Algorithms categories, platforms, or practice problems (CF, CSES, SPOJ, UVa, etc.)
+python3 cp.py pick --source cpalgo --category list
+python3 cp.py pick --source cpalgo --category "disjoint set"
+python3 cp.py pick --source cpalgo --category segment --tags cf,spoj --random
 ```
 
 ---
@@ -206,6 +211,17 @@ python3 cp.py hints status   # check current spoiler state
 ```
 
 Or pass `--no-spoilers` / `--spoilers` per command on `pick` without changing the saved setting.
+
+---
+
+### 6. `cpalgo-doc` — Sync `cp_algorithms.md` Reference Page
+
+```bash
+python3 cp.py cpalgo-doc             # writes cp_algorithms.md from cached/live cp-algorithms index
+python3 cp.py cpalgo-doc --refresh   # force re-download from cp-algorithms/cp-algorithms
+```
+
+Generates [cp_algorithms.md](cp_algorithms.md) linking every `cp-algorithms` article, matching local templates in this repo, and all practice problems (preserving any `[x]` checkboxes you've already ticked).
 
 ---
 

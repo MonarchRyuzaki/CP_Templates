@@ -14,6 +14,7 @@ import argparse
 import gzip
 import html
 from html.parser import HTMLParser
+import io
 import json
 from pathlib import Path
 import random
@@ -21,6 +22,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tarfile
 import time
 import urllib.error
 import urllib.parse
@@ -35,6 +37,21 @@ DEFAULT_TTL_DAYS = 7
 CONFIG_PATH = CACHE_DIR / "config.json"
 PLAN_PATH = ROOT / "cp_weekly_plan.md"
 PLAN_HINTS_PATH = CACHE_DIR / "plan_hints.json"
+CPALGO_TARBALL_URL = "https://codeload.github.com/cp-algorithms/cp-algorithms/tar.gz/refs/heads/main"
+CPALGO_DOC_PATH = ROOT / "cp_algorithms.md"
+
+_CPALGO_TEMPLATE_MAP: dict[str, list[str]] = {
+    "data_structures/disjoint_set_union.md": ["DisjointSet.cpp"],
+    "string/string-hashing.md": ["RollingHash.cpp"],
+    "combinatorics/binomial-coefficients.md": ["nCr.cpp"],
+    "graph/strongly-connected-components.md": ["SCC.cpp"],
+    "graph/dijkstra.md": ["Dijkstra.cpp"],
+    "graph/dijkstra_sparse.md": ["Dijkstra.cpp"],
+    "graph/bellman_ford.md": ["BellmanFord.cpp"],
+    "graph/all-pair-shortest-path-floyd-warshall.md": ["FloydWarshall.cpp"],
+    "graph/mst_prim.md": ["Prims.cpp"],
+    "graph/lca_binary_lifting.md": ["BinaryLifting.cpp"],
+}
 
 
 def _load_config() -> dict:
@@ -714,6 +731,337 @@ def _cmd_pick_cf(args: argparse.Namespace, edu_only: bool) -> int:
     return 0
 
 
+_CPALGO_HOST_PLATFORMS: tuple[tuple[str, str], ...] = (
+    ("codeforces.com", "CF"),
+    ("spoj.com", "SPOJ"),
+    ("onlinejudge.org", "UVA"),
+    ("cses.fi", "CSES"),
+    ("atcoder.jp", "AC"),
+    ("leetcode.com", "LC"),
+    ("codechef.com", "CC"),
+    ("acm.timus.ru", "TIMUS"),
+    ("topcoder.com", "TC"),
+    ("hackerrank.com", "HR"),
+    ("open.kattis.com", "KATTIS"),
+    ("poj.org", "POJ"),
+    ("lightoj.com", "LIGHTOJ"),
+    ("vjudge.net", "VJ"),
+    ("dmoj.ca", "DMOJ"),
+    ("e-olymp.com", "EOLYMP"),
+    ("eolymp.com", "EOLYMP"),
+    ("hackerearth.com", "HE"),
+    ("toph.co", "TOPH"),
+    ("acmicpc.net", "BOJ"),
+    ("usaco.org", "USACO"),
+    ("judge.yosupo.jp", "YOSUPO"),
+    ("oj.uz", "OJUZ"),
+    ("csacademy.com", "CSA"),
+    ("projecteuler.net", "PE"),
+    ("szkopul.edu.pl", "SZKOPUL"),
+    ("acm.hdu.edu.cn", "HDU"),
+)
+
+_CPALGO_PROBLEM_HEADING_RE = re.compile(
+    r"^#{1,3}\s+(?:Practi[cs]e\s+Problems|Problems|Related\s+problems.*|Related\s+tasks|Exercises)\b:?\s*$",
+    re.MULTILINE | re.IGNORECASE,
+)
+_CPALGO_MD_LINK_RE = re.compile(r"\[((?:[^\[\]]|\[[^\]]*\])+)\]\((https?://[^)\s]+)\)")
+
+
+def _cpalgo_platform_from_url(url: str) -> str:
+    """Map a problem URL to a short judge/platform label."""
+    host = urllib.parse.urlparse(url).netloc.lower()
+    for domain, label in _CPALGO_HOST_PLATFORMS:
+        if domain in host:
+            return label
+    return "OTHER"
+
+
+def _parse_cpalgo_nav(nav_md: str) -> list[dict]:
+    """Parse cp-algorithms src/navigation.md into ordered article records."""
+    articles: list[dict] = []
+    category = ""
+    subcategory = ""
+    for line in nav_md.splitlines():
+        stripped = line.lstrip(" ")
+        if not stripped.startswith("- "):
+            continue
+        indent = len(line) - len(stripped)
+        item = stripped[2:].strip()
+        m = re.fullmatch(r"\[([^\]]+)\]\(([^)]+\.md)\)", item)
+        if not m:
+            if indent == 0:
+                category = item
+                subcategory = ""
+            else:
+                subcategory = item
+            continue
+        if category.lower() == "home":
+            continue
+        title, rel_path = m.group(1).strip(), m.group(2).strip()
+        html_path = rel_path[:-3] + ".html"
+        articles.append(
+            {
+                "category": category,
+                "subcategory": subcategory,
+                "title": title,
+                "path": rel_path,
+                "url": f"https://cp-algorithms.com/{html_path}",
+                "templates": [t for t in _CPALGO_TEMPLATE_MAP.get(rel_path, []) if (ROOT / t).exists()],
+                "problems": [],
+            }
+        )
+    return articles
+
+
+def _extract_cpalgo_problems(article_md: str) -> list[dict]:
+    """Extract problem links from an article's practice problems section."""
+    m = _CPALGO_PROBLEM_HEADING_RE.search(article_md)
+    if not m:
+        return []
+    section = article_md[m.end() :]
+    next_h = re.search(r"^#{1,2}\s+", section, re.MULTILINE)
+    if next_h:
+        section = section[: next_h.start()]
+
+    seen: set[str] = set()
+    problems: list[dict] = []
+    for lm in _CPALGO_MD_LINK_RE.finditer(section):
+        label = " ".join(lm.group(1).split())
+        url = lm.group(2).strip()
+        if url in seen:
+            continue
+        seen.add(url)
+        problems.append(
+            {
+                "title": label,
+                "url": url,
+                "platform": _cpalgo_platform_from_url(url),
+            }
+        )
+    return problems
+
+
+def _load_cpalgo_articles(refresh: bool = False) -> list[dict]:
+    """Load cp-algorithms articles and practice problems, caching for 7 days."""
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    cache_path = CACHE_DIR / "cpalgo_articles.json"
+    max_age = DEFAULT_TTL_DAYS * 86400
+    if not refresh and cache_path.exists() and (time.time() - cache_path.stat().st_mtime) < max_age:
+        return json.loads(cache_path.read_text(encoding="utf-8"))
+
+    raw = _http_get(CPALGO_TARBALL_URL, timeout=30)
+    src_files: dict[str, str] = {}
+    with tarfile.open(fileobj=io.BytesIO(raw), mode="r:gz") as tf:
+        for member in tf.getmembers():
+            if not member.isfile() or "/src/" not in member.name or not member.name.endswith(".md"):
+                continue
+            rel = member.name.split("/src/", 1)[1]
+            extracted = tf.extractfile(member)
+            if extracted is not None:
+                src_files[rel] = extracted.read().decode("utf-8", errors="replace")
+
+    nav_md = src_files.get("navigation.md")
+    if not nav_md:
+        raise RuntimeError("Failed to find src/navigation.md in cp-algorithms archive.")
+
+    articles = _parse_cpalgo_nav(nav_md)
+    for art in articles:
+        art_md = src_files.get(art["path"], "")
+        art["problems"] = _extract_cpalgo_problems(art_md)
+
+    cache_path.write_text(json.dumps(articles, indent=2), encoding="utf-8")
+    return articles
+
+
+def _cached_local_solved_ids() -> tuple[set[str], set[str]]:
+    """Load solved CSES task IDs and LeetCode slugs from local caches if present."""
+    cses_solved: set[str] = set()
+    cses_path = CACHE_DIR / "cses_problems.json"
+    if cses_path.exists():
+        for item in json.loads(cses_path.read_text(encoding="utf-8")):
+            if item.get("status") == "solved":
+                cses_solved.add(str(item.get("id", "")))
+
+    lc_solved: set[str] = set()
+    lc_path = CACHE_DIR / "lc_problems.json"
+    if lc_path.exists():
+        for item in json.loads(lc_path.read_text(encoding="utf-8")):
+            if item.get("status") == "solved":
+                lc_solved.add(str(item.get("slug", "")).lower())
+    return cses_solved, lc_solved
+
+
+def _is_cpalgo_problem_solved(
+    prob: dict,
+    cf_solved: set[str],
+    cses_solved: set[str],
+    lc_solved: set[str],
+) -> bool:
+    """Best-effort solved check using CF handle and local CSES/LC caches."""
+    platform = prob["platform"]
+    url = prob["url"]
+    if platform == "CF" and cf_solved:
+        m = re.search(r"/(?:contest|gym)/(\d+)/problem/([a-zA-Z]\d*)|/problemset/problem/(\d+)/([a-zA-Z]\d*)", url)
+        if m:
+            cid = m.group(1) or m.group(3)
+            idx = (m.group(2) or m.group(4)).upper()
+            return f"{cid}{idx}" in cf_solved
+    elif platform == "CSES" and cses_solved:
+        m = re.search(r"/task/(\d+)", url)
+        if m:
+            return m.group(1) in cses_solved
+    elif platform == "LC" and lc_solved:
+        m = re.search(r"/problems/([^/]+)/?", url)
+        if m:
+            return m.group(1).lower() in lc_solved
+    return False
+
+
+def _cmd_pick_cpalgo(args: argparse.Namespace) -> int:
+    """List cp-algorithms topics and practice problems across all judges."""
+    articles = _load_cpalgo_articles(refresh=args.refresh)
+
+    if args.category.strip().lower() == "list":
+        cats: dict[str, list[dict]] = {}
+        for art in articles:
+            cats.setdefault(art["category"], []).append(art)
+        total_probs = sum(len(a["problems"]) for a in articles)
+        print(f"cp-algorithms Categories ({len(articles)} articles, {total_probs} practice links):")
+        for cat, items in cats.items():
+            p_cnt = sum(len(i["problems"]) for i in items)
+            print(f"  {cat:<24} | {len(items):2d} articles | {p_cnt:3d} problems")
+        return 0
+
+    if args.tags.strip().lower() == "list":
+        counts: dict[str, int] = {}
+        for art in articles:
+            for prob in art["problems"]:
+                counts[prob["platform"]] = counts.get(prob["platform"], 0) + 1
+        print(f"cp-algorithms Practice Platforms ({sum(counts.values())} total links):")
+        for plat, cnt in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0])):
+            print(f"  {plat:<10} | {cnt:3d}")
+        return 0
+
+    cat_filters = [c.strip().lower() for c in args.category.split(",") if c.strip()] if args.category else []
+    want_plats = {t.strip().upper() for t in args.tags.split(",") if t.strip()} if args.tags else set()
+    ban_plats = {t.strip().upper() for t in args.exclude_tags.split(",") if t.strip()} if args.exclude_tags else set()
+
+    cf_solved = _cf_solved_ids(args.user) if args.user else set()
+    cses_solved, lc_solved = _cached_local_solved_ids()
+    filter_solved = args.status == "unsolved"
+
+    matches: list[tuple[dict, dict]] = []
+    for art in articles:
+        haystack = f"{art['category']} {art['subcategory']} {art['title']} {art['path']}".lower()
+        if cat_filters and not any(cf in haystack for cf in cat_filters):
+            continue
+        for prob in art["problems"]:
+            plat = prob["platform"]
+            if want_plats and plat not in want_plats:
+                continue
+            if ban_plats and plat in ban_plats:
+                continue
+            if filter_solved and _is_cpalgo_problem_solved(prob, cf_solved, cses_solved, lc_solved):
+                continue
+            matches.append((art, prob))
+
+    if args.random:
+        random.shuffle(matches)
+
+    shown = matches[: args.limit]
+    if not shown:
+        print("No matching cp-algorithms practice problems found.")
+        return 0
+
+    hide = _hide_spoilers(args)
+    print(f"Showing {len(shown)} of {len(matches)} cp-algorithms matches:")
+    for art, prob in shown:
+        if hide:
+            print(f"  {prob['platform']:<7} | {prob['title']} | {prob['url']}")
+        else:
+            tpl = f" ({', '.join(art['templates'])})" if art["templates"] else ""
+            print(f"  {prob['platform']:<7} | {prob['title']} [{art['title']}{tpl}] | {prob['url']}")
+    return 0
+
+
+def _read_checked_cpalgo_urls(path: Path) -> set[str]:
+    """Collect URLs already checked off as [x] in an existing cp_algorithms.md."""
+    if not path.exists():
+        return set()
+    checked: set[str] = set()
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if re.match(r"^\s*-\s+\[[xX]\]\s+", line):
+            m = _CPALGO_MD_LINK_RE.search(line)
+            if m:
+                checked.add(m.group(2).strip())
+    return checked
+
+
+def _cmd_cpalgo_doc(args: argparse.Namespace) -> int:
+    """Generate cp_algorithms.md reference + practice problems checklist."""
+    articles = _load_cpalgo_articles(refresh=args.refresh)
+    out_path = Path(args.output).expanduser()
+    if not out_path.is_absolute():
+        out_path = ROOT / out_path
+
+    checked_urls = _read_checked_cpalgo_urls(out_path)
+    cses_solved, lc_solved = _cached_local_solved_ids()
+
+    total_probs = sum(len(a["problems"]) for a in articles)
+    lines: list[str] = [
+        "# CP-Algorithms Reference & Practice Problems",
+        "",
+        f"> Auto-synced from `cp-algorithms/cp-algorithms` ({len(articles)} articles, {total_probs} practice problems across CF, CSES, AtCoder, SPOJ, UVa, Timus, CodeChef, TopCoder, etc.).",
+        ">",
+        "> **CLI usage:** `python3 cp.py pick --source cpalgo --category dsu` | `python3 cp.py cpalgo-doc --refresh`",
+        "",
+    ]
+
+    tpl_entries = sorted({t for art in articles for t in art["templates"]})
+    if tpl_entries:
+        lines.append("## Local Repo Templates Covered")
+        for tpl in tpl_entries:
+            matched_arts = [f"[{a['title']}]({a['url']})" for a in articles if tpl in a["templates"]]
+            lines.append(f"- [{tpl}]({tpl}) — {', '.join(matched_arts)}")
+        lines.extend(["", "---", ""])
+
+    cur_cat = ""
+    cur_sub = ""
+    for art in articles:
+        if art["category"] != cur_cat:
+            if cur_cat:
+                lines.append("---")
+                lines.append("")
+            cur_cat = art["category"]
+            cur_sub = ""
+            lines.append(f"## {cur_cat}")
+            lines.append("")
+        if art["subcategory"] and art["subcategory"] != cur_sub:
+            cur_sub = art["subcategory"]
+            lines.append(f"### {cur_sub}")
+            lines.append("")
+
+        tpl_suffix = (
+            " — Template: " + ", ".join(f"[{t}]({t})" for t in art["templates"])
+            if art["templates"]
+            else ""
+        )
+        lines.append(f"- **[{art['title']}]({art['url']})**{tpl_suffix}")
+        for prob in art["problems"]:
+            is_done = prob["url"] in checked_urls or _is_cpalgo_problem_solved(
+                prob, set(), cses_solved, lc_solved
+            )
+            box = "x" if is_done else " "
+            lines.append(f"  - [{box}] [{prob['title']}]({prob['url']}) *({prob['platform']})*")
+        lines.append("")
+
+    out_path.write_text("\n".join(lines).rstrip() + "\n", encoding="utf-8")
+    rel_out = out_path.relative_to(ROOT) if out_path.is_relative_to(ROOT) else out_path
+    print(f"Wrote {len(articles)} articles and {total_probs} practice problems -> {rel_out}")
+    return 0
+
+
 class _AtCoderSampleParser(HTMLParser):
     """Extract English 'Sample Input N' / 'Sample Output N' <pre> blocks."""
 
@@ -1082,7 +1430,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_pick = sub.add_parser("pick", help="Find non-ad-hoc problems by difficulty, category, or tags.")
     p_pick.add_argument(
         "--source",
-        choices=["atcoder", "cf-edu", "cf", "cses", "lc"],
+        choices=["atcoder", "cf-edu", "cf", "cses", "lc", "cpalgo"],
         default="atcoder",
         help="Problem source (default: atcoder).",
     )
@@ -1096,17 +1444,21 @@ def build_parser() -> argparse.ArgumentParser:
         help="LeetCode difficulty filter: easy, medium, hard, comma-separated, or all (default: all).",
     )
     p_pick.add_argument("--include-paid", action="store_true", help="Include LeetCode Premium problems.")
-    p_pick.add_argument("--tags", default="", help="CF/LC comma-separated tags (e.g. dp,graphs,trees; 'list' for LC).")
+    p_pick.add_argument(
+        "--tags",
+        default="",
+        help="CF/LC tags or cpalgo platforms (e.g. dp,graphs or cf,spoj,uva; 'list' for LC/cpalgo).",
+    )
     p_pick.add_argument("--all-tags", action="store_true", help="Require ALL listed CF/LC tags instead of ANY.")
     p_pick.add_argument(
         "--exclude-tags",
         default="",
-        help="CF/LC comma-separated tags to exclude (e.g. 'constructive algorithms,games').",
+        help="CF/LC tags or cpalgo platforms to exclude (e.g. 'constructive algorithms,games').",
     )
     p_pick.add_argument(
         "--category",
         default="",
-        help="CSES category substring(s), comma-separated (e.g. 'dp,tree'), or 'list' for stats.",
+        help="CSES/cpalgo category or topic substring(s), comma-separated (e.g. 'dp,tree'), or 'list' for stats.",
     )
     p_pick.add_argument(
         "--status",
@@ -1169,6 +1521,13 @@ def build_parser() -> argparse.ArgumentParser:
     p_hints = sub.add_parser("hints", help="Toggle technique spoilers in `pick` output and cp_weekly_plan.md.")
     p_hints.add_argument("mode", choices=["on", "off", "status"], help="Turn spoilers on, off, or check status.")
 
+    p_cpalgo_doc = sub.add_parser(
+        "cpalgo-doc",
+        help="Generate/refresh cp_algorithms.md reference and practice problems page.",
+    )
+    p_cpalgo_doc.add_argument("--output", default="cp_algorithms.md", help="Output markdown path (default: cp_algorithms.md).")
+    p_cpalgo_doc.add_argument("--refresh", action="store_true", help="Force refresh cached cp-algorithms data.")
+
     return parser
 
 
@@ -1183,6 +1542,8 @@ def main() -> int:
                 return _cmd_pick_cses(args)
             if args.source == "lc":
                 return _cmd_pick_lc(args)
+            if args.source == "cpalgo":
+                return _cmd_pick_cpalgo(args)
             return _cmd_pick_cf(args, edu_only=(args.source == "cf-edu"))
         if args.cmd == "import-cses":
             return _cmd_import_cses(args)
@@ -1198,6 +1559,8 @@ def main() -> int:
             return _cmd_reset(args)
         if args.cmd == "hints":
             return _cmd_hints(args)
+        if args.cmd == "cpalgo-doc":
+            return _cmd_cpalgo_doc(args)
     except RuntimeError as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 1
