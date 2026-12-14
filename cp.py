@@ -11,6 +11,8 @@ Subcommands:
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
 import gzip
 import html
 from html.parser import HTMLParser
@@ -35,10 +37,26 @@ SOLVED_DIR = ROOT / "solved"
 USER_AGENT = "Mozilla/5.0 (X11; Linux x86_64) cp-cli/1.0"
 DEFAULT_TTL_DAYS = 7
 CONFIG_PATH = CACHE_DIR / "config.json"
+HISTORY_PATH = CACHE_DIR / "history.jsonl"
 PLAN_PATH = ROOT / "cp_weekly_plan.md"
 PLAN_HINTS_PATH = CACHE_DIR / "plan_hints.json"
 CPALGO_TARBALL_URL = "https://codeload.github.com/cp-algorithms/cp-algorithms/tar.gz/refs/heads/main"
 CPALGO_DOC_PATH = ROOT / "cp_algorithms.md"
+USACO_DOC_PATH = ROOT / "usaco_guide.md"
+USACO_TREE_URL = "https://api.github.com/repos/cpinitiative/usaco-guide/git/trees/master?recursive=1"
+USACO_RAW_BASE = "https://raw.githubusercontent.com/cpinitiative/usaco-guide/master/"
+
+_CONFIG_DEFAULTS: dict[str, object] = {
+    "atcoder_user": "",
+    "cf_user": "",
+    "source_file": "cf.cpp",
+    "template_file": "Template.cpp",
+    "plan_file": "cp_weekly_plan.md",
+    "cxx": "g++",
+    "cxx_std": "c++20",
+    "timeout": 4.0,
+    "no_spoilers": False,
+}
 
 _CPALGO_TEMPLATE_MAP: dict[str, list[str]] = {
     "data_structures/disjoint_set_union.md": ["DisjointSet.cpp"],
@@ -67,13 +85,105 @@ def _save_config(cfg: dict) -> None:
     CONFIG_PATH.write_text(json.dumps(cfg, indent=2), encoding="utf-8")
 
 
+def _effective_config() -> dict[str, object]:
+    """Return merged defaults + persisted user overrides."""
+    merged = dict(_CONFIG_DEFAULTS)
+    merged.update(_load_config())
+    return merged
+
+
+def _get_setting(key: str):
+    """Fetch a configuration setting with fallback to defaults."""
+    cfg = _load_config()
+    if key in cfg and cfg[key] not in (None, ""):
+        return cfg[key]
+    return _CONFIG_DEFAULTS.get(key)
+
+
+def _coerce_config_value(key: str, raw: str):
+    """Coerce string CLI value to the expected type for a config key."""
+    if key not in _CONFIG_DEFAULTS:
+        valid = ", ".join(sorted(_CONFIG_DEFAULTS))
+        raise RuntimeError(f"Unknown config key '{key}'. Valid keys: {valid}")
+    default = _CONFIG_DEFAULTS[key]
+    if isinstance(default, bool):
+        low = raw.strip().lower()
+        if low in {"1", "true", "yes", "on"}:
+            return True
+        if low in {"0", "false", "no", "off"}:
+            return False
+        raise RuntimeError(f"Invalid boolean for '{key}': {raw}")
+    if isinstance(default, float):
+        try:
+            return float(raw)
+        except ValueError as exc:
+            raise RuntimeError(f"Invalid number for '{key}': {raw}") from exc
+    return raw
+
+
+def _emit_json(payload: object) -> None:
+    """Print structured JSON output cleanly to stdout."""
+    print(json.dumps(payload, indent=2))
+
+
+def _resolve_user_handle(args: argparse.Namespace, key: str) -> str:
+    """Return explicit --user or configured default handle for key."""
+    explicit = (getattr(args, "user", "") or "").strip()
+    if explicit:
+        return explicit
+    return str(_get_setting(key) or "").strip()
+
+
+def _cmd_config(args: argparse.Namespace) -> int:
+    """Inspect or modify CLI preferences in .cp_cache/config.json."""
+    cfg = _load_config()
+    if args.action == "show":
+        effective = _effective_config()
+        if getattr(args, "json", False):
+            _emit_json({"config_path": str(CONFIG_PATH), "settings": effective})
+            return 0
+        print(f"Configuration ({CONFIG_PATH.relative_to(ROOT)}):")
+        for k in sorted(_CONFIG_DEFAULTS):
+            src = "override" if k in cfg else "default"
+            print(f"  {k:<15} = {effective[k]!r} ({src})")
+        return 0
+
+    if args.action == "set":
+        if not args.key or args.value is None:
+            raise RuntimeError("Usage: cp.py config set <key> <value>")
+        val = _coerce_config_value(args.key, args.value)
+        cfg[args.key] = val
+        _save_config(cfg)
+        if getattr(args, "json", False):
+            _emit_json({"key": args.key, "value": val, "settings": _effective_config()})
+        else:
+            print(f"Set {args.key} = {val!r}")
+        return 0
+
+    if args.action == "unset":
+        if not args.key:
+            raise RuntimeError("Usage: cp.py config unset <key>")
+        if args.key not in _CONFIG_DEFAULTS:
+            valid = ", ".join(sorted(_CONFIG_DEFAULTS))
+            raise RuntimeError(f"Unknown config key '{args.key}'. Valid keys: {valid}")
+        cfg.pop(args.key, None)
+        _save_config(cfg)
+        if getattr(args, "json", False):
+            _emit_json({"unset": args.key, "settings": _effective_config()})
+        else:
+            print(f"Reset {args.key} to default ({_CONFIG_DEFAULTS[args.key]!r})")
+        return 0
+
+    return 0
+
+
 def _hide_spoilers(args: argparse.Namespace) -> bool:
     """Determine whether topic/technique tags should be hidden for pick."""
     if getattr(args, "spoilers", False):
         return False
     if getattr(args, "no_spoilers", False):
         return True
-    return bool(_load_config().get("no_spoilers", False))
+    return bool(_get_setting("no_spoilers"))
 
 
 def _http_get(url: str, timeout: int = 20) -> bytes:
@@ -162,7 +272,8 @@ def _cmd_pick_atcoder(args: argparse.Namespace) -> int:
         "https://kenkoooo.com/atcoder/resources/problem-models.json",
         refresh=args.refresh,
     )
-    solved = _atcoder_solved_ids(args.user) if args.user else set()
+    handle = _resolve_user_handle(args, "atcoder_user")
+    solved = _atcoder_solved_ids(handle) if handle else set()
 
     tasks = {t.strip().lower() for t in args.task.split(",") if t.strip()} if args.task != "all" else set()
     contest_filter = args.contest.lower()
@@ -203,6 +314,19 @@ def _cmd_pick_atcoder(args: argparse.Namespace) -> int:
         matches.sort(key=lambda x: (x[1] if x[1] is not None else 0, x[0]))
 
     shown = matches[: args.limit]
+    if getattr(args, "json", False):
+        _emit_json(
+            {
+                "source": "atcoder",
+                "total": len(matches),
+                "shown": len(shown),
+                "problems": [
+                    {"id": pid, "difficulty": diff_val, "title": title, "url": url}
+                    for pid, diff_val, title, url in shown
+                ],
+            }
+        )
+        return 0
     if not shown:
         print("No matching AtCoder problems found.")
         return 0
@@ -359,6 +483,22 @@ def _cmd_pick_cses(args: argparse.Namespace) -> int:
         cats: dict[str, list[dict]] = {}
         for t in tasks:
             cats.setdefault(t["category"], []).append(t)
+        if getattr(args, "json", False):
+            _emit_json(
+                {
+                    "source": "cses",
+                    "total_tasks": len(tasks),
+                    "categories": [
+                        {
+                            "category": cat,
+                            "solved": sum(1 for i in items if i["status"] == "solved"),
+                            "total": len(items),
+                        }
+                        for cat, items in cats.items()
+                    ],
+                }
+            )
+            return 0
         print(f"CSES Categories ({len(tasks)} total tasks):")
         for cat, items in cats.items():
             ac = sum(1 for i in items if i["status"] == "solved")
@@ -387,11 +527,32 @@ def _cmd_pick_cses(args: argparse.Namespace) -> int:
         matches.sort(key=lambda pair: (-pair[1].get("solved_count", 0), pair[0]))
 
     shown = matches[: args.limit]
+    hide = _hide_spoilers(args)
+    if getattr(args, "json", False):
+        _emit_json(
+            {
+                "source": "cses",
+                "total": len(matches),
+                "shown": len(shown),
+                "spoilers_hidden": hide,
+                "problems": [
+                    {
+                        "id": t["id"],
+                        "status": t.get("status", "unsolved"),
+                        "solved_count": t.get("solved_count", 0),
+                        "title": t["title"],
+                        "url": t["url"],
+                        **({} if hide else {"category": t["category"]}),
+                    }
+                    for _, t in shown
+                ],
+            }
+        )
+        return 0
     if not shown:
         print("No matching CSES tasks found.")
         return 0
 
-    hide = _hide_spoilers(args)
     mark = {"solved": "AC", "attempted": "WA", "unsolved": "--"}
     print(f"Showing {len(shown)} of {len(matches)} CSES matches:")
     for _, t in shown:
@@ -635,11 +796,33 @@ def _cmd_pick_lc(args: argparse.Namespace) -> int:
         matches.sort(key=_id_key)
 
     shown = matches[: args.limit]
+    hide = _hide_spoilers(args)
+    if getattr(args, "json", False):
+        _emit_json(
+            {
+                "source": "lc",
+                "total": len(matches),
+                "shown": len(shown),
+                "spoilers_hidden": hide,
+                "problems": [
+                    {
+                        "id": p["id"],
+                        "difficulty": p["difficulty"],
+                        "status": p.get("status", "unsolved"),
+                        "ac_rate": p.get("ac_rate", 0.0),
+                        "title": p["title"],
+                        "url": p["url"],
+                        **({} if hide else {"tags": p.get("tags", [])}),
+                    }
+                    for p in shown
+                ],
+            }
+        )
+        return 0
     if not shown:
         print("No matching LeetCode problems found.")
         return 0
 
-    hide = _hide_spoilers(args)
     mark = {"solved": "AC", "attempted": "WA", "unsolved": "--"}
     print(f"Showing {len(shown)} of {len(matches)} LeetCode matches:")
     for p in shown:
@@ -678,7 +861,8 @@ def _cmd_pick_cf(args: argparse.Namespace, edu_only: bool) -> int:
         for c in contests.get("result", [])
         if "educational codeforces round" in c.get("name", "").lower()
     }
-    solved = _cf_solved_ids(args.user) if args.user else set()
+    handle = _resolve_user_handle(args, "cf_user")
+    solved = _cf_solved_ids(handle) if handle else set()
 
     want_tags = {t.strip().lower() for t in args.tags.split(",") if t.strip()} if args.tags else set()
     ban_tags = {t.strip().lower() for t in args.exclude_tags.split(",") if t.strip()} if args.exclude_tags else set()
@@ -717,11 +901,31 @@ def _cmd_pick_cf(args: argparse.Namespace, edu_only: bool) -> int:
         matches.sort(key=lambda x: (x[1], x[0]))
 
     shown = matches[: args.limit]
+    hide = _hide_spoilers(args)
+    if getattr(args, "json", False):
+        _emit_json(
+            {
+                "source": "cf-edu" if edu_only else "cf",
+                "total": len(matches),
+                "shown": len(shown),
+                "spoilers_hidden": hide,
+                "problems": [
+                    {
+                        "id": key,
+                        "rating": rating,
+                        "title": title,
+                        "url": url,
+                        **({} if hide else {"tags": sorted(tags_str.split(", ")) if tags_str else []}),
+                    }
+                    for key, rating, tags_str, title, url in shown
+                ],
+            }
+        )
+        return 0
     if not shown:
         print("No matching Codeforces problems found.")
         return 0
 
-    hide = _hide_spoilers(args)
     print(f"Showing {len(shown)} of {len(matches)} Codeforces matches:")
     for key, rating, tags_str, title, url in shown:
         if hide:
@@ -895,18 +1099,23 @@ def _cached_local_solved_ids() -> tuple[set[str], set[str]]:
 def _is_cpalgo_problem_solved(
     prob: dict,
     cf_solved: set[str],
+    ac_solved: set[str],
     cses_solved: set[str],
     lc_solved: set[str],
 ) -> bool:
-    """Best-effort solved check using CF handle and local CSES/LC caches."""
-    platform = prob["platform"]
-    url = prob["url"]
+    """Best-effort solved check using CF/AtCoder handles and local CSES/LC caches."""
+    platform = prob.get("platform", "")
+    url = prob.get("url", "")
     if platform == "CF" and cf_solved:
         m = re.search(r"/(?:contest|gym)/(\d+)/problem/([a-zA-Z]\d*)|/problemset/problem/(\d+)/([a-zA-Z]\d*)", url)
         if m:
             cid = m.group(1) or m.group(3)
             idx = (m.group(2) or m.group(4)).upper()
             return f"{cid}{idx}" in cf_solved
+    elif platform == "AC" and ac_solved:
+        m = re.search(r"/tasks/([a-z0-9_]+)", url, re.IGNORECASE)
+        if m:
+            return m.group(1).lower() in ac_solved
     elif platform == "CSES" and cses_solved:
         m = re.search(r"/task/(\d+)", url)
         if m:
@@ -918,6 +1127,16 @@ def _is_cpalgo_problem_solved(
     return False
 
 
+def _resolve_solved_sets(args: argparse.Namespace) -> tuple[set[str], set[str], set[str], set[str]]:
+    """Collect CF, AtCoder, CSES, and LC solved IDs from handles/config/caches."""
+    cf_handle = _resolve_user_handle(args, "cf_user")
+    ac_handle = _resolve_user_handle(args, "atcoder_user")
+    cf_solved = _cf_solved_ids(cf_handle) if cf_handle else set()
+    ac_solved = _atcoder_solved_ids(ac_handle) if ac_handle else set()
+    cses_solved, lc_solved = _cached_local_solved_ids()
+    return cf_solved, ac_solved, cses_solved, lc_solved
+
+
 def _cmd_pick_cpalgo(args: argparse.Namespace) -> int:
     """List cp-algorithms topics and practice problems across all judges."""
     articles = _load_cpalgo_articles(refresh=args.refresh)
@@ -927,6 +1146,23 @@ def _cmd_pick_cpalgo(args: argparse.Namespace) -> int:
         for art in articles:
             cats.setdefault(art["category"], []).append(art)
         total_probs = sum(len(a["problems"]) for a in articles)
+        if getattr(args, "json", False):
+            _emit_json(
+                {
+                    "source": "cpalgo",
+                    "total_articles": len(articles),
+                    "total_problems": total_probs,
+                    "categories": [
+                        {
+                            "category": cat,
+                            "articles": len(items),
+                            "problems": sum(len(i["problems"]) for i in items),
+                        }
+                        for cat, items in cats.items()
+                    ],
+                }
+            )
+            return 0
         print(f"cp-algorithms Categories ({len(articles)} articles, {total_probs} practice links):")
         for cat, items in cats.items():
             p_cnt = sum(len(i["problems"]) for i in items)
@@ -938,6 +1174,9 @@ def _cmd_pick_cpalgo(args: argparse.Namespace) -> int:
         for art in articles:
             for prob in art["problems"]:
                 counts[prob["platform"]] = counts.get(prob["platform"], 0) + 1
+        if getattr(args, "json", False):
+            _emit_json({"source": "cpalgo", "total_links": sum(counts.values()), "platforms": counts})
+            return 0
         print(f"cp-algorithms Practice Platforms ({sum(counts.values())} total links):")
         for plat, cnt in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0])):
             print(f"  {plat:<10} | {cnt:3d}")
@@ -947,9 +1186,10 @@ def _cmd_pick_cpalgo(args: argparse.Namespace) -> int:
     want_plats = {t.strip().upper() for t in args.tags.split(",") if t.strip()} if args.tags else set()
     ban_plats = {t.strip().upper() for t in args.exclude_tags.split(",") if t.strip()} if args.exclude_tags else set()
 
-    cf_solved = _cf_solved_ids(args.user) if args.user else set()
-    cses_solved, lc_solved = _cached_local_solved_ids()
     filter_solved = args.status == "unsolved"
+    cf_solved, ac_solved, cses_solved, lc_solved = (
+        _resolve_solved_sets(args) if filter_solved else (set(), set(), set(), set())
+    )
 
     matches: list[tuple[dict, dict]] = []
     for art in articles:
@@ -962,7 +1202,7 @@ def _cmd_pick_cpalgo(args: argparse.Namespace) -> int:
                 continue
             if ban_plats and plat in ban_plats:
                 continue
-            if filter_solved and _is_cpalgo_problem_solved(prob, cf_solved, cses_solved, lc_solved):
+            if filter_solved and _is_cpalgo_problem_solved(prob, cf_solved, ac_solved, cses_solved, lc_solved):
                 continue
             matches.append((art, prob))
 
@@ -970,11 +1210,40 @@ def _cmd_pick_cpalgo(args: argparse.Namespace) -> int:
         random.shuffle(matches)
 
     shown = matches[: args.limit]
+    hide = _hide_spoilers(args)
+    if getattr(args, "json", False):
+        _emit_json(
+            {
+                "source": "cpalgo",
+                "total": len(matches),
+                "shown": len(shown),
+                "spoilers_hidden": hide,
+                "problems": [
+                    {
+                        "platform": prob["platform"],
+                        "title": prob["title"],
+                        "url": prob["url"],
+                        **(
+                            {}
+                            if hide
+                            else {
+                                "article": art["title"],
+                                "article_url": art["url"],
+                                "category": art["category"],
+                                "templates": art["templates"],
+                            }
+                        ),
+                    }
+                    for art, prob in shown
+                ],
+            }
+        )
+        return 0
+
     if not shown:
         print("No matching cp-algorithms practice problems found.")
         return 0
 
-    hide = _hide_spoilers(args)
     print(f"Showing {len(shown)} of {len(matches)} cp-algorithms matches:")
     for art, prob in shown:
         if hide:
@@ -986,7 +1255,7 @@ def _cmd_pick_cpalgo(args: argparse.Namespace) -> int:
 
 
 def _read_checked_cpalgo_urls(path: Path) -> set[str]:
-    """Collect URLs already checked off as [x] in an existing cp_algorithms.md."""
+    """Collect URLs already checked off as [x] in an existing checklist markdown file."""
     if not path.exists():
         return set()
     checked: set[str] = set()
@@ -1050,7 +1319,7 @@ def _cmd_cpalgo_doc(args: argparse.Namespace) -> int:
         lines.append(f"- **[{art['title']}]({art['url']})**{tpl_suffix}")
         for prob in art["problems"]:
             is_done = prob["url"] in checked_urls or _is_cpalgo_problem_solved(
-                prob, set(), cses_solved, lc_solved
+                prob, set(), set(), cses_solved, lc_solved
             )
             box = "x" if is_done else " "
             lines.append(f"  - [{box}] [{prob['title']}]({prob['url']}) *({prob['platform']})*")
@@ -1059,6 +1328,379 @@ def _cmd_cpalgo_doc(args: argparse.Namespace) -> int:
     out_path.write_text("\n".join(lines).rstrip() + "\n", encoding="utf-8")
     rel_out = out_path.relative_to(ROOT) if out_path.is_relative_to(ROOT) else out_path
     print(f"Wrote {len(articles)} articles and {total_probs} practice problems -> {rel_out}")
+    return 0
+
+
+_USACO_SECTION_NAMES: dict[str, str] = {
+    "general": "General",
+    "bronze": "Bronze",
+    "silver": "Silver",
+    "gold": "Gold",
+    "plat": "Platinum",
+    "adv": "Advanced",
+}
+
+
+def _parse_usaco_ordering(ordering_ts: str) -> dict[str, tuple[str, str, int]]:
+    """Parse content/ordering.ts into module_id -> (division, chapter, rank)."""
+    m_obj = re.search(r"const\s+MODULE_ORDERING[^=]*=\s*\{(.*?)\n\};", ordering_ts, re.S)
+    if not m_obj:
+        return {}
+    body = m_obj.group(1)
+    sec_re = re.compile(r"^\s*(general|bronze|silver|gold|plat|adv)\s*:\s*\[", re.M)
+    sec_matches = list(sec_re.finditer(body))
+
+    order_map: dict[str, tuple[str, str, int]] = {}
+    rank = 0
+    chapter_re = re.compile(r"name\s*:\s*(['\"])(.*?)\1.*?items\s*:\s*\[(.*?)\]", re.S)
+    for idx, sm in enumerate(sec_matches):
+        sec_id = sm.group(1)
+        start = sm.end()
+        end = sec_matches[idx + 1].start() if idx + 1 < len(sec_matches) else len(body)
+        chunk = body[start:end]
+        for cm in chapter_re.finditer(chunk):
+            chapter = cm.group(2).strip()
+            for mod_id in re.findall(r"['\"]([a-z0-9-]+)['\"]", cm.group(3)):
+                order_map[mod_id] = (sec_id, chapter, rank)
+                rank += 1
+    return order_map
+
+
+def _parse_mdx_frontmatter(mdx_text: str) -> dict[str, str]:
+    """Extract simple scalar metadata fields from MDX YAML frontmatter."""
+    m = re.match(r"^---\s*\n(.*?)\n---", mdx_text, re.S)
+    if not m:
+        return {}
+    out: dict[str, str] = {}
+    cur_key = ""
+    buf: list[str] = []
+    for line in m.group(1).splitlines():
+        km = re.match(r"^([A-Za-z0-9_]+)\s*:\s*(.*)$", line)
+        if km:
+            if cur_key and buf:
+                out[cur_key] = " ".join(buf).strip().strip("'\"")
+            cur_key = km.group(1)
+            val = km.group(2).strip()
+            buf = [val] if val else []
+        elif cur_key and line.startswith((" ", "\t")) and not line.lstrip().startswith("-"):
+            buf.append(line.strip())
+    if cur_key and buf:
+        out[cur_key] = " ".join(buf).strip().strip("'\"")
+    return out
+
+
+def _usaco_platform(source: str, url: str) -> str:
+    """Normalize USACO Guide problem source/URL into short platform tag."""
+    src_map = {
+        "CSES": "CSES",
+        "CF": "CF",
+        "AC": "AC",
+        "LC": "LC",
+        "YS": "YOSUPO",
+        "SPOJ": "SPOJ",
+        "UVA": "UVA",
+        "CCC": "DMOJ",
+        "DMOJ": "DMOJ",
+        "KATTIS": "KATTIS",
+        "TIMUS": "TIMUS",
+        "BRONZE": "USACO",
+        "SILVER": "USACO",
+        "GOLD": "USACO",
+        "PLAT": "USACO",
+        "OLD BRONZE": "USACO",
+        "OLD SILVER": "USACO",
+        "OLD GOLD": "USACO",
+    }
+    up = source.strip().upper()
+    if up in src_map:
+        return src_map[up]
+    parsed = _cpalgo_platform_from_url(url)
+    return parsed if parsed != "OTHER" else (up or "OTHER")
+
+
+def _load_usaco_guide(refresh: bool = False) -> list[dict]:
+    """Fetch and cache USACO Guide modules and problem lists from GitHub."""
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    cache_path = CACHE_DIR / "usaco_guide.json"
+    max_age = DEFAULT_TTL_DAYS * 86400
+    if not refresh and cache_path.exists() and (time.time() - cache_path.stat().st_mtime) < max_age:
+        return json.loads(cache_path.read_text(encoding="utf-8"))
+
+    tree_payload = json.loads(_http_get(USACO_TREE_URL, timeout=20).decode("utf-8"))
+    tree_paths = {
+        item["path"]
+        for item in tree_payload.get("tree", [])
+        if item.get("type") == "blob" and item.get("path", "").startswith("content/")
+    }
+    prob_paths = sorted(p for p in tree_paths if p.endswith(".problems.json"))
+    mdx_paths = [p[:-len(".problems.json")] + ".mdx" for p in prob_paths if (p[:-len(".problems.json")] + ".mdx") in tree_paths]
+
+    def _fetch_text(rel_path: str) -> tuple[str, str]:
+        raw = _http_get(USACO_RAW_BASE + urllib.parse.quote(rel_path), timeout=20)
+        return rel_path, raw.decode("utf-8", errors="replace")
+
+    fetched: dict[str, str] = {}
+    targets = ["content/ordering.ts", *prob_paths, *mdx_paths]
+    with ThreadPoolExecutor(max_workers=16) as pool:
+        for rel_path, content in pool.map(_fetch_text, targets):
+            fetched[rel_path] = content
+
+    order_map = _parse_usaco_ordering(fetched.get("content/ordering.ts", ""))
+    modules: list[dict] = []
+    for pp in prob_paths:
+        prob_json = json.loads(fetched[pp])
+        mdx_path = pp[:-len(".problems.json")] + ".mdx"
+        meta = _parse_mdx_frontmatter(fetched.get(mdx_path, ""))
+        mod_id = str(prob_json.get("MODULE_ID") or meta.get("id") or Path(pp).stem.split(".")[0]).strip()
+        sec_id, chapter, rank = order_map.get(mod_id, ("other", "Other", 10**6))
+        if sec_id == "other":
+            folder = Path(pp).parent.name.lower()
+            for candidate in _USACO_SECTION_NAMES:
+                if candidate in folder:
+                    sec_id = candidate
+                    break
+
+        seen_urls: set[str] = set()
+        problems: list[dict] = []
+        for val in prob_json.values():
+            if not isinstance(val, list):
+                continue
+            for item in val:
+                if not isinstance(item, dict):
+                    continue
+                url = str(item.get("url") or "").strip()
+                if not url or url in seen_urls:
+                    continue
+                seen_urls.add(url)
+                src = str(item.get("source") or "")
+                problems.append(
+                    {
+                        "id": str(item.get("uniqueId") or item.get("name") or ""),
+                        "title": str(item.get("name") or item.get("uniqueId") or ""),
+                        "url": url,
+                        "source": src,
+                        "platform": _usaco_platform(src, url),
+                        "difficulty": str(item.get("difficulty") or "Unknown"),
+                        "starred": bool(item.get("isStarred")),
+                        "tags": [str(t) for t in item.get("tags") or []],
+                    }
+                )
+
+        modules.append(
+            {
+                "id": mod_id,
+                "section": sec_id,
+                "division": _USACO_SECTION_NAMES.get(sec_id, sec_id.title()),
+                "chapter": chapter,
+                "rank": rank,
+                "title": meta.get("title") or mod_id.replace("-", " ").title(),
+                "description": meta.get("description") or "",
+                "url": f"https://usaco.guide/{sec_id}/{mod_id}",
+                "problems": problems,
+            }
+        )
+
+    modules.sort(key=lambda m: (m["rank"], m["title"]))
+    cache_path.write_text(json.dumps(modules, indent=2), encoding="utf-8")
+    return modules
+
+
+def _cmd_pick_usaco(args: argparse.Namespace) -> int:
+    """List USACO Guide problems filtered by division/module, difficulty, and tags."""
+    modules = _load_usaco_guide(refresh=args.refresh)
+
+    if args.category.strip().lower() == "list":
+        divs: dict[str, list[dict]] = {}
+        for m in modules:
+            divs.setdefault(m["division"], []).append(m)
+        total_probs = sum(len(m["problems"]) for m in modules)
+        if getattr(args, "json", False):
+            _emit_json(
+                {
+                    "source": "usaco",
+                    "total_modules": len(modules),
+                    "total_problems": total_probs,
+                    "divisions": [
+                        {
+                            "division": div,
+                            "modules": len(items),
+                            "problems": sum(len(i["problems"]) for i in items),
+                            "starred": sum(1 for i in items for p in i["problems"] if p.get("starred")),
+                        }
+                        for div, items in divs.items()
+                    ],
+                }
+            )
+            return 0
+        print(f"USACO Guide Divisions ({len(modules)} modules, {total_probs} problems):")
+        for div, items in divs.items():
+            p_cnt = sum(len(i["problems"]) for i in items)
+            s_cnt = sum(1 for i in items for p in i["problems"] if p.get("starred"))
+            print(f"  {div:<12} | {len(items):2d} modules | {p_cnt:4d} problems ({s_cnt} starred)")
+        return 0
+
+    if args.tags.strip().lower() == "list":
+        plats: dict[str, int] = {}
+        diffs: dict[str, int] = {}
+        for m in modules:
+            for p in m["problems"]:
+                plats[p["platform"]] = plats.get(p["platform"], 0) + 1
+                diffs[p["difficulty"]] = diffs.get(p["difficulty"], 0) + 1
+        if getattr(args, "json", False):
+            _emit_json({"source": "usaco", "platforms": plats, "difficulties": diffs})
+            return 0
+        print("USACO Guide Platforms & Difficulties:")
+        for plat, cnt in sorted(plats.items(), key=lambda kv: (-kv[1], kv[0])):
+            print(f"  {plat:<10} | {cnt:4d}")
+        print("Difficulties:", ", ".join(f"{k} ({v})" for k, v in diffs.items()))
+        return 0
+
+    cat_filters = [c.strip().lower() for c in args.category.split(",") if c.strip()] if args.category else []
+    diff_tokens = (
+        {d.strip().lower() for d in args.difficulty.split(",") if d.strip()}
+        if args.difficulty and args.difficulty.lower() != "all"
+        else set()
+    )
+    starred_only = "starred" in diff_tokens
+    diff_tokens.discard("starred")
+
+    want_tags = {t.strip().lower() for t in args.tags.split(",") if t.strip()} if args.tags else set()
+    ban_tags = {t.strip().lower() for t in args.exclude_tags.split(",") if t.strip()} if args.exclude_tags else set()
+
+    filter_solved = args.status == "unsolved"
+    cf_solved, ac_solved, cses_solved, lc_solved = (
+        _resolve_solved_sets(args) if filter_solved else (set(), set(), set(), set())
+    )
+
+    matches: list[tuple[dict, dict]] = []
+    for mod in modules:
+        haystack = f"{mod['division']} {mod['section']} {mod['chapter']} {mod['title']} {mod['id']}".lower()
+        if cat_filters and not any(cf in haystack for cf in cat_filters):
+            continue
+        for prob in mod["problems"]:
+            if starred_only and not prob.get("starred"):
+                continue
+            if diff_tokens and prob["difficulty"].lower() not in diff_tokens:
+                continue
+            ptokens = {prob["platform"].lower(), prob["source"].lower()} | {t.lower() for t in prob.get("tags", [])}
+            if ban_tags and (ptokens & ban_tags):
+                continue
+            if want_tags:
+                if args.all_tags and not want_tags.issubset(ptokens):
+                    continue
+                if not args.all_tags and not (ptokens & want_tags):
+                    continue
+            if filter_solved and _is_cpalgo_problem_solved(prob, cf_solved, ac_solved, cses_solved, lc_solved):
+                continue
+            matches.append((mod, prob))
+
+    if args.random:
+        random.shuffle(matches)
+
+    shown = matches[: args.limit]
+    hide = _hide_spoilers(args)
+    if getattr(args, "json", False):
+        _emit_json(
+            {
+                "source": "usaco",
+                "total": len(matches),
+                "shown": len(shown),
+                "spoilers_hidden": hide,
+                "problems": [
+                    {
+                        "id": prob["id"],
+                        "platform": prob["platform"],
+                        "difficulty": prob["difficulty"],
+                        "starred": prob["starred"],
+                        "title": prob["title"],
+                        "url": prob["url"],
+                        **(
+                            {}
+                            if hide
+                            else {
+                                "division": mod["division"],
+                                "module": mod["title"],
+                                "module_url": mod["url"],
+                                "tags": prob["tags"],
+                            }
+                        ),
+                    }
+                    for mod, prob in shown
+                ],
+            }
+        )
+        return 0
+
+    if not shown:
+        print("No matching USACO Guide problems found.")
+        return 0
+
+    print(f"Showing {len(shown)} of {len(matches)} USACO Guide matches:")
+    for mod, prob in shown:
+        star = "*" if prob["starred"] else " "
+        if hide:
+            print(f"  {star}{prob['platform']:<7} | {prob['difficulty']:<9} | {prob['title']} | {prob['url']}")
+        else:
+            print(
+                f"  {star}{prob['platform']:<7} | {prob['difficulty']:<9} | "
+                f"{prob['title']} [{mod['division']} / {mod['title']}] | {prob['url']}"
+            )
+    return 0
+
+
+def _cmd_usaco_doc(args: argparse.Namespace) -> int:
+    """Generate usaco_guide.md curriculum and problem checklist."""
+    modules = _load_usaco_guide(refresh=args.refresh)
+    out_path = Path(args.output).expanduser()
+    if not out_path.is_absolute():
+        out_path = ROOT / out_path
+
+    checked_urls = _read_checked_cpalgo_urls(out_path)
+    cses_solved, lc_solved = _cached_local_solved_ids()
+
+    total_probs = sum(len(m["problems"]) for m in modules)
+    lines: list[str] = [
+        "# USACO Guide Reference & Practice Problems",
+        "",
+        f"> Auto-synced from `cpinitiative/usaco-guide` ({len(modules)} modules, {total_probs} problems across Bronze $\\to$ Advanced; `★` marks starred priority problems).",
+        ">",
+        "> **CLI usage:** `python3 cp.py pick --source usaco --category gold --difficulty easy,starred` | `python3 cp.py usaco-doc --refresh`",
+        "",
+    ]
+
+    cur_div = ""
+    cur_chap = ""
+    for mod in modules:
+        if not mod["problems"]:
+            continue
+        if mod["division"] != cur_div:
+            if cur_div:
+                lines.append("---")
+                lines.append("")
+            cur_div = mod["division"]
+            cur_chap = ""
+            lines.append(f"## {cur_div}")
+            lines.append("")
+        if mod["chapter"] and mod["chapter"] != cur_chap:
+            cur_chap = mod["chapter"]
+            lines.append(f"### {cur_chap}")
+            lines.append("")
+
+        lines.append(f"- **[{mod['title']}]({mod['url']})**")
+        for prob in mod["problems"]:
+            is_done = prob["url"] in checked_urls or _is_cpalgo_problem_solved(
+                prob, set(), set(), cses_solved, lc_solved
+            )
+            box = "x" if is_done else " "
+            star = " ★" if prob["starred"] else ""
+            lines.append(
+                f"  - [{box}] [{prob['title']}]({prob['url']}) *({prob['platform']} — {prob['difficulty']}{star})*"
+            )
+        lines.append("")
+
+    out_path.write_text("\n".join(lines).rstrip() + "\n", encoding="utf-8")
+    rel_out = out_path.relative_to(ROOT) if out_path.is_relative_to(ROOT) else out_path
+    print(f"Wrote {len(modules)} modules and {total_probs} problems -> {rel_out}")
     return 0
 
 
@@ -1152,30 +1794,186 @@ class _CSESSampleParser(HTMLParser):
             self._pre_buf.append(data)
 
 
-def _resolve_fetch_target(target: str) -> tuple[str, str]:
-    """Normalize a problem ID or URL into (platform, url)."""
+class _HTMLToMarkdown(HTMLParser):
+    """Lightweight HTML-to-Markdown converter for spoiler-free problem statements."""
+
+    _SKIP_TAGS = {"script", "style", "noscript"}
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._skip_depth = 0
+        self._in_pre = False
+        self._in_var = False
+        self._in_code = False
+        self._chunks: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        t = tag.lower()
+        if t in self._SKIP_TAGS:
+            self._skip_depth += 1
+            return
+        if self._skip_depth > 0:
+            return
+        if t in {"h1", "h2", "h3", "h4"}:
+            self._chunks.append("\n\n" + "#" * int(t[1]) + " ")
+        elif t == "p":
+            self._chunks.append("\n\n")
+        elif t == "br":
+            self._chunks.append("\n")
+        elif t == "li":
+            self._chunks.append("\n- ")
+        elif t == "pre":
+            self._in_pre = True
+            self._chunks.append("\n```\n")
+        elif t == "code" and not self._in_pre:
+            self._in_code = True
+            self._chunks.append("`")
+        elif t == "var":
+            self._in_var = True
+            self._chunks.append("$")
+        elif t == "sup":
+            self._chunks.append("^{")
+        elif t == "sub":
+            self._chunks.append("_{")
+
+    def handle_endtag(self, tag: str) -> None:
+        t = tag.lower()
+        if t in self._SKIP_TAGS:
+            self._skip_depth = max(0, self._skip_depth - 1)
+            return
+        if self._skip_depth > 0:
+            return
+        if t in {"h1", "h2", "h3", "h4", "p"}:
+            self._chunks.append("\n")
+        elif t == "pre":
+            self._in_pre = False
+            self._chunks.append("\n```\n")
+        elif t == "code" and self._in_code:
+            self._in_code = False
+            self._chunks.append("`")
+        elif t == "var" and self._in_var:
+            self._in_var = False
+            self._chunks.append("$")
+        elif t in {"sup", "sub"}:
+            self._chunks.append("}")
+
+    def handle_data(self, data: str) -> None:
+        if self._skip_depth > 0:
+            return
+        text = html.unescape(data)
+        if not self._in_pre:
+            text = re.sub(r"[ \t\r\n]+", " ", text)
+        self._chunks.append(text)
+
+    def markdown(self) -> str:
+        raw = "".join(self._chunks).replace("\r\n", "\n")
+        lines = [ln.rstrip() for ln in raw.splitlines()]
+        cleaned = re.sub(r"\n{3,}", "\n\n", "\n".join(lines))
+        return cleaned.strip() + "\n"
+
+
+def _html_to_markdown(fragment: str) -> str:
+    """Convert an HTML fragment into compact Markdown."""
+    parser = _HTMLToMarkdown()
+    parser.feed(fragment)
+    parser.close()
+    return parser.markdown()
+
+
+def _extract_balanced_tag(raw_html: str, start_idx: int, tag: str) -> str:
+    """Extract outer HTML for a balanced tag starting at start_idx."""
+    open_re = re.compile(rf"</?{tag}\b[^>]*>", re.IGNORECASE)
+    depth = 0
+    for m in open_re.finditer(raw_html, start_idx):
+        token = m.group(0)
+        if token.startswith("</"):
+            depth -= 1
+            if depth == 0:
+                return raw_html[start_idx : m.end()]
+        elif not token.endswith("/>"):
+            depth += 1
+    return raw_html[start_idx:]
+
+
+def _extract_statement_md(platform: str, raw_html: str, url: str) -> tuple[str, str]:
+    """Return (title, spoiler_free_statement_md) from problem HTML."""
+    title = ""
+    body_md = ""
+    if platform == "atcoder":
+        tm = re.search(r"<title>(.*?)</title>", raw_html, re.S | re.I)
+        if tm:
+            title = html.unescape(tm.group(1)).strip()
+        lm = re.search(r"Time Limit:\s*[^<\n]+.*?Memory Limit:\s*[^<\n]+", raw_html, re.S | re.I)
+        limits = re.sub(r"<[^>]+>", "", lm.group(0)).strip() if lm else ""
+        en_idx = raw_html.find('<span class="lang-en">')
+        if en_idx != -1:
+            frag = _extract_balanced_tag(raw_html, en_idx, "span")
+        else:
+            ts_idx = raw_html.find('id="task-statement"')
+            frag = raw_html[ts_idx : ts_idx + 20000] if ts_idx != -1 else ""
+        body_md = _html_to_markdown(frag) if frag else ""
+        header = f"# {title or 'AtCoder Problem'}\n\nSource: {url}\n"
+        if limits:
+            header += f"{limits}\n"
+        return title, (header + "\n" + body_md).strip() + "\n"
+
+    if platform == "cses":
+        hm = re.search(r"<h1[^>]*>(.*?)</h1>", raw_html, re.S | re.I)
+        if hm:
+            title = html.unescape(re.sub(r"<[^>]+>", "", hm.group(1))).strip()
+        cm = re.search(r'<ul class="task-constraints">(.*?)</ul>', raw_html, re.S | re.I)
+        limits = _html_to_markdown(cm.group(0)) if cm else ""
+        md_idx = raw_html.find('<div class="md">')
+        frag = _extract_balanced_tag(raw_html, md_idx, "div") if md_idx != -1 else ""
+        body_md = _html_to_markdown(frag) if frag else ""
+        header = f"# {title or 'CSES Problem'}\n\nSource: {url}\n"
+        if limits:
+            header += f"\n{limits}"
+        return title, (header + "\n" + body_md).strip() + "\n"
+
+    if platform == "cf":
+        ps_idx = raw_html.find('<div class="problem-statement">')
+        if ps_idx != -1:
+            frag = _extract_balanced_tag(raw_html, ps_idx, "div")
+            tm = re.search(r'<div class="title">(.*?)</div>', frag, re.S | re.I)
+            if tm:
+                title = html.unescape(re.sub(r"<[^>]+>", "", tm.group(1))).strip()
+            body_md = _html_to_markdown(frag)
+        header = f"# {title or 'Codeforces Problem'}\n\nSource: {url}\n"
+        return title, (header + "\n" + body_md).strip() + "\n"
+
+    return title, ""
+
+
+def _resolve_fetch_target(target: str) -> tuple[str, str, str]:
+    """Normalize a problem ID or URL into (platform, problem_id, url)."""
     t = target.strip()
     if t.startswith("http://") or t.startswith("https://"):
         if "atcoder.jp" in t:
-            return "atcoder", t
+            m = re.search(r"/tasks/([a-z0-9_]+)", t, re.I)
+            return "atcoder", (m.group(1).lower() if m else t), t
         if "cses.fi" in t:
-            return "cses", t
+            m = re.search(r"/task/(\d+)", t)
+            return "cses", (m.group(1) if m else t), t
         if "codeforces.com" in t:
-            return "cf", t
+            m = re.search(r"/(?:contest|gym)/(\d+)/problem/([a-zA-Z]\d*)|/problemset/problem/(\d+)/([a-zA-Z]\d*)", t)
+            pid = f"{m.group(1) or m.group(3)}{(m.group(2) or m.group(4)).upper()}" if m else t
+            return "cf", pid, t
         raise RuntimeError(f"Unsupported URL host: {t}")
 
     if re.fullmatch(r"\d+", t):
-        return "cses", f"https://cses.fi/problemset/task/{t}"
+        return "cses", t, f"https://cses.fi/problemset/task/{t}"
 
     m_ac = re.fullmatch(r"([a-z0-9]+)_([a-z0-9]+)", t, re.IGNORECASE)
     if m_ac:
         cid = m_ac.group(1).lower()
         pid = t.lower()
-        return "atcoder", f"https://atcoder.jp/contests/{cid}/tasks/{pid}"
+        return "atcoder", pid, f"https://atcoder.jp/contests/{cid}/tasks/{pid}"
 
     m_cf = re.fullmatch(r"(\d+)/?([a-zA-Z]\d*)", t)
     if m_cf:
-        return "cf", f"https://codeforces.com/problemset/problem/{m_cf.group(1)}/{m_cf.group(2).upper()}"
+        pid = f"{m_cf.group(1)}{m_cf.group(2).upper()}"
+        return "cf", pid, f"https://codeforces.com/problemset/problem/{m_cf.group(1)}/{m_cf.group(2).upper()}"
 
     raise RuntimeError(
         f"Could not recognize problem '{target}'. "
@@ -1183,8 +1981,12 @@ def _resolve_fetch_target(target: str) -> tuple[str, str]:
     )
 
 
-def _write_samples(pairs: list[tuple[str, str]]) -> None:
-    """Clear old .cp_samples files, write new pairs, and populate input.txt."""
+def _write_samples(
+    pairs: list[tuple[str, str]],
+    statement_md: str = "",
+    meta: dict | None = None,
+) -> None:
+    """Clear old .cp_samples files, write new pairs, statement, meta, and input.txt."""
     if SAMPLES_DIR.exists():
         shutil.rmtree(SAMPLES_DIR)
     SAMPLES_DIR.mkdir(parents=True, exist_ok=True)
@@ -1193,22 +1995,31 @@ def _write_samples(pairs: list[tuple[str, str]]) -> None:
         (SAMPLES_DIR / f"sample_{idx}.in").write_text(inp.lstrip("\n"), encoding="utf-8")
         (SAMPLES_DIR / f"sample_{idx}.out").write_text(out.lstrip("\n"), encoding="utf-8")
 
+    if statement_md:
+        (SAMPLES_DIR / "statement.md").write_text(statement_md, encoding="utf-8")
+    if meta:
+        (SAMPLES_DIR / "meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
+
     (ROOT / "input.txt").write_text(pairs[0][0].lstrip("\n"), encoding="utf-8")
 
 
 def _cmd_fetch(args: argparse.Namespace) -> int:
-    """Fetch sample tests from AtCoder or CSES into .cp_samples/ and input.txt."""
-    platform, url = _resolve_fetch_target(args.target)
+    """Fetch sample tests and spoiler-free statement into .cp_samples/ and input.txt."""
+    platform, pid, url = _resolve_fetch_target(args.target)
+    as_json = getattr(args, "json", False)
     if platform == "cf":
         try:
             raw = _http_get(url).decode("utf-8", errors="replace")
         except RuntimeError as exc:
-            print(
-                f"{exc}\nCodeforces frequently blocks automated HTML fetches (anti-bot/403). "
-                "Paste samples directly into .cp_samples/sample_1.in & sample_1.out (or input.txt)."
+            msg = (
+                f"{exc}. Codeforces frequently blocks automated HTML fetches (anti-bot/403). "
+                "Use `python3 cp.py sample add` or paste into .cp_samples/sample_1.in & sample_1.out."
             )
+            if as_json:
+                _emit_json({"ok": False, "platform": platform, "id": pid, "url": url, "error": msg})
+            else:
+                print(msg)
             return 1
-        # Fallback if CF serves plain HTML without blocking
         inputs = re.findall(r'<div class="input">.*?<pre[^>]*>(.*?)</pre>', raw, re.S)
         outputs = re.findall(r'<div class="output">.*?<pre[^>]*>(.*?)</pre>', raw, re.S)
         clean = lambda s: html.unescape(re.sub(r"<[^>]+>", "\n", s)).replace("\r\n", "\n").strip() + "\n"
@@ -1229,12 +2040,164 @@ def _cmd_fetch(args: argparse.Namespace) -> int:
         pairs = list(zip(parser.inputs, parser.outputs))
 
     if not pairs:
-        print(f"No sample input/output pairs parsed from {url}")
+        msg = f"No sample input/output pairs parsed from {url}"
+        if as_json:
+            _emit_json({"ok": False, "platform": platform, "id": pid, "url": url, "error": msg})
+        else:
+            print(msg)
         return 1
 
-    _write_samples(pairs)
+    title, statement_md = _extract_statement_md(platform, raw, url)
+    meta = {
+        "platform": platform,
+        "id": pid,
+        "title": title,
+        "url": url,
+        "samples": len(pairs),
+        "fetched_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    }
+    _write_samples(pairs, statement_md=statement_md, meta=meta)
+
+    if as_json:
+        _emit_json(
+            {
+                "ok": True,
+                "platform": platform,
+                "id": pid,
+                "title": title,
+                "url": url,
+                "samples": len(pairs),
+                "statement_path": str((SAMPLES_DIR / "statement.md").relative_to(ROOT)) if statement_md else None,
+            }
+        )
+        return 0
+
     print(f"Fetched {len(pairs)} sample(s) from {url}")
-    print(f"  -> Saved in {SAMPLES_DIR.relative_to(ROOT)}/ and copied sample 1 to input.txt")
+    if statement_md:
+        print(f"  -> Statement saved to {(SAMPLES_DIR / 'statement.md').relative_to(ROOT)}")
+    print(f"  -> Samples saved in {SAMPLES_DIR.relative_to(ROOT)}/ and copied sample 1 to input.txt")
+    return 0
+
+
+def _read_clipboard() -> str:
+    """Try reading text from common Linux/macOS clipboard tools."""
+    for cmd in (["wl-paste", "--no-newline"], ["xclip", "-o", "-selection", "clipboard"], ["xsel", "-ob"], ["pbpaste"]):
+        if shutil.which(cmd[0]):
+            proc = subprocess.run(cmd, capture_output=True, text=True)
+            if proc.returncode == 0:
+                return proc.stdout
+    raise RuntimeError("No clipboard utility found (tried wl-paste, xclip, xsel, pbpaste).")
+
+
+def _read_interactive_block(label: str) -> str:
+    """Read multi-line text from stdin until '===' line or EOF."""
+    print(f"Paste {label} (end with a line containing '===' or Ctrl+D):")
+    lines: list[str] = []
+    while True:
+        try:
+            line = input()
+        except EOFError:
+            break
+        if line.strip() == "===":
+            break
+        lines.append(line)
+    text = "\n".join(lines)
+    return text + ("\n" if text and not text.endswith("\n") else "")
+
+
+def _sample_files_sorted() -> list[Path]:
+    """Return existing sample_*.in files sorted numerically."""
+    if not SAMPLES_DIR.exists():
+        return []
+    return sorted(
+        SAMPLES_DIR.glob("sample_*.in"),
+        key=lambda p: int(p.stem.split("_")[1]) if p.stem.split("_")[1].isdigit() else 0,
+    )
+
+
+def _cmd_sample(args: argparse.Namespace) -> int:
+    """Manage local .cp_samples/ manually when a judge blocks automated fetch."""
+    as_json = getattr(args, "json", False)
+    if args.action == "clear":
+        if SAMPLES_DIR.exists():
+            shutil.rmtree(SAMPLES_DIR)
+        if as_json:
+            _emit_json({"ok": True, "cleared": True})
+        else:
+            print("Cleared .cp_samples/")
+        return 0
+
+    if args.action == "list":
+        ins = _sample_files_sorted()
+        items = [
+            {
+                "name": p.stem,
+                "in": str(p.relative_to(ROOT)),
+                "out": str(p.with_suffix(".out").relative_to(ROOT)) if p.with_suffix(".out").exists() else None,
+            }
+            for p in ins
+        ]
+        if as_json:
+            _emit_json(
+                {
+                    "samples": items,
+                    "has_statement": (SAMPLES_DIR / "statement.md").exists(),
+                    "has_meta": (SAMPLES_DIR / "meta.json").exists(),
+                }
+            )
+            return 0
+        if not ins:
+            print("No samples in .cp_samples/.")
+            return 0
+        for item in items:
+            print(f"  {item['name']} | {item['in']} | {item['out'] or '(no .out)'}")
+        return 0
+
+    # args.action == "add"
+    if args.reset and SAMPLES_DIR.exists():
+        shutil.rmtree(SAMPLES_DIR)
+    SAMPLES_DIR.mkdir(parents=True, exist_ok=True)
+
+    existing = _sample_files_sorted()
+    next_idx = (
+        max(int(p.stem.split("_")[1]) for p in existing if p.stem.split("_")[1].isdigit()) + 1
+        if existing
+        else 1
+    )
+
+    if args.clipboard:
+        inp_text = _read_clipboard()
+    elif args.in_file:
+        inp_text = Path(args.in_file).expanduser().read_text(encoding="utf-8")
+    else:
+        inp_text = _read_interactive_block("INPUT")
+
+    if args.out_file:
+        out_text = Path(args.out_file).expanduser().read_text(encoding="utf-8")
+    elif args.clipboard or args.in_file:
+        out_text = ""
+    else:
+        out_text = _read_interactive_block("EXPECTED OUTPUT (leave empty to skip)")
+
+    in_path = SAMPLES_DIR / f"sample_{next_idx}.in"
+    in_path.write_text(inp_text.lstrip("\n"), encoding="utf-8")
+    out_path = SAMPLES_DIR / f"sample_{next_idx}.out"
+    if out_text.strip():
+        out_path.write_text(out_text.lstrip("\n"), encoding="utf-8")
+    if next_idx == 1 or args.reset:
+        (ROOT / "input.txt").write_text(inp_text.lstrip("\n"), encoding="utf-8")
+
+    if as_json:
+        _emit_json(
+            {
+                "ok": True,
+                "sample": f"sample_{next_idx}",
+                "in_path": str(in_path.relative_to(ROOT)),
+                "out_path": str(out_path.relative_to(ROOT)) if out_text.strip() else None,
+            }
+        )
+    else:
+        print(f"Saved {in_path.relative_to(ROOT)}" + (f" & {out_path.relative_to(ROOT)}" if out_text.strip() else ""))
     return 0
 
 
@@ -1246,103 +2209,404 @@ def _normalize_output(text: str) -> list[str]:
     return lines
 
 
-def _cmd_test(args: argparse.Namespace) -> int:
-    """Compile C++ file and run against every sample in .cp_samples/."""
-    src = (ROOT / args.source).resolve()
-    if not src.exists():
-        raise RuntimeError(f"Source file not found: {src}")
-
-    sample_ins = sorted(
-        SAMPLES_DIR.glob("sample_*.in"),
-        key=lambda p: int(p.stem.split("_")[1]) if p.stem.split("_")[1].isdigit() else 0,
-    )
-    if not sample_ins:
-        print("No samples in .cp_samples/. Run `python3 cp.py fetch <target>` first.")
-        return 1
-
-    bin_path = src.with_suffix("")
-    cmd = ["g++", "-std=c++20"]
-    if args.debug:
+def _compile_cpp(src: Path, bin_path: Path, debug: bool = False, quiet: bool = False) -> subprocess.CompletedProcess:
+    """Compile a C++ source file with configured compiler and standard."""
+    cxx = str(_get_setting("cxx") or "g++")
+    std = str(_get_setting("cxx_std") or "c++20")
+    cmd = [cxx, f"-std={std}"]
+    if debug:
         cmd += ["-g", "-fsanitize=address,undefined", "-D_GLIBCXX_DEBUG", "-fno-omit-frame-pointer"]
     else:
         cmd += ["-O2"]
     cmd += ["-Wno-unused-result", "-DONLINEJUDGE", str(src), "-o", str(bin_path)]
+    bin_path.parent.mkdir(parents=True, exist_ok=True)
+    return subprocess.run(cmd, cwd=ROOT, capture_output=quiet, text=True)
 
-    print(f"Compiling {src.name}...")
-    comp = subprocess.run(cmd, cwd=ROOT)
+
+def _cmd_test(args: argparse.Namespace) -> int:
+    """Compile C++ file and run against every sample in .cp_samples/."""
+    src_arg = args.source or str(_get_setting("source_file") or "cf.cpp")
+    timeout = args.timeout if args.timeout is not None else float(_get_setting("timeout") or 4.0)
+    as_json = getattr(args, "json", False)
+
+    src = (ROOT / src_arg).resolve()
+    if not src.exists():
+        raise RuntimeError(f"Source file not found: {src}")
+
+    sample_ins = _sample_files_sorted()
+    if not sample_ins:
+        msg = "No samples in .cp_samples/. Run `python3 cp.py fetch <target>` or `python3 cp.py sample add` first."
+        if as_json:
+            _emit_json({"ok": False, "error": msg, "results": []})
+        else:
+            print(msg)
+        return 1
+
+    bin_path = src.with_suffix("")
+    if not as_json:
+        print(f"Compiling {src.name}...")
+    comp = _compile_cpp(src, bin_path, debug=args.debug, quiet=as_json)
     if comp.returncode != 0:
+        if as_json:
+            _emit_json(
+                {
+                    "ok": False,
+                    "compile_error": True,
+                    "returncode": comp.returncode,
+                    "stderr": comp.stderr,
+                    "results": [],
+                }
+            )
         return comp.returncode
 
     passed = 0
+    results: list[dict] = []
     for sin in sample_ins:
         sout = sin.with_suffix(".out")
         expected_raw = sout.read_text(encoding="utf-8") if sout.exists() else ""
         t0 = time.monotonic()
         try:
-            proc = subprocess.run(
-                [str(bin_path)],
-                stdin=sin.open("r", encoding="utf-8"),
-                capture_output=True,
-                text=True,
-                timeout=args.timeout,
-                cwd=ROOT,
-            )
-            elapsed_ms = (time.monotonic() - t0) * 1000
+            with sin.open("r", encoding="utf-8") as fh:
+                proc = subprocess.run(
+                    [str(bin_path)],
+                    stdin=fh,
+                    capture_output=True,
+                    text=True,
+                    timeout=timeout,
+                    cwd=ROOT,
+                )
+            elapsed_ms = round((time.monotonic() - t0) * 1000, 1)
         except subprocess.TimeoutExpired:
-            print(f"[{sin.stem}] TLE (> {args.timeout}s)")
+            results.append({"sample": sin.stem, "status": "TLE", "timeout_s": timeout})
+            if not as_json:
+                print(f"[{sin.stem}] TLE (> {timeout}s)")
             continue
 
         if proc.returncode != 0:
-            print(f"[{sin.stem}] RE (exit {proc.returncode}) in {elapsed_ms:.1f}ms")
-            if proc.stderr:
-                print(proc.stderr.rstrip())
+            results.append(
+                {
+                    "sample": sin.stem,
+                    "status": "RE",
+                    "returncode": proc.returncode,
+                    "elapsed_ms": elapsed_ms,
+                    "stderr": proc.stderr.rstrip(),
+                }
+            )
+            if not as_json:
+                print(f"[{sin.stem}] RE (exit {proc.returncode}) in {elapsed_ms:.1f}ms")
+                if proc.stderr:
+                    print(proc.stderr.rstrip())
             continue
 
         got = _normalize_output(proc.stdout)
         exp = _normalize_output(expected_raw)
         if not sout.exists():
-            print(f"[{sin.stem}] RAN ({elapsed_ms:.1f}ms, no .out file):\n{proc.stdout.rstrip()}")
+            results.append({"sample": sin.stem, "status": "RAN", "elapsed_ms": elapsed_ms, "got": got})
+            if not as_json:
+                print(f"[{sin.stem}] RAN ({elapsed_ms:.1f}ms, no .out file):\n{proc.stdout.rstrip()}")
             passed += 1
         elif got == exp:
-            print(f"[{sin.stem}] PASS ({elapsed_ms:.1f}ms)")
+            results.append({"sample": sin.stem, "status": "PASS", "elapsed_ms": elapsed_ms})
+            if not as_json:
+                print(f"[{sin.stem}] PASS ({elapsed_ms:.1f}ms)")
             passed += 1
         else:
-            print(f"[{sin.stem}] FAIL ({elapsed_ms:.1f}ms)")
-            print("  Expected:")
-            for line in exp:
-                print(f"    {line}")
-            print("  Got:")
-            for line in got:
-                print(f"    {line}")
+            results.append(
+                {
+                    "sample": sin.stem,
+                    "status": "FAIL",
+                    "elapsed_ms": elapsed_ms,
+                    "expected": exp,
+                    "got": got,
+                }
+            )
+            if not as_json:
+                print(f"[{sin.stem}] FAIL ({elapsed_ms:.1f}ms)")
+                print("  Expected:")
+                for line in exp:
+                    print(f"    {line}")
+                print("  Got:")
+                for line in got:
+                    print(f"    {line}")
 
-    print(f"\nSummary: {passed}/{len(sample_ins)} passed.")
+    if as_json:
+        _emit_json(
+            {
+                "ok": passed == len(sample_ins),
+                "source": src.name,
+                "passed": passed,
+                "total": len(sample_ins),
+                "results": results,
+            }
+        )
+    else:
+        print(f"\nSummary: {passed}/{len(sample_ins)} passed.")
     return 0 if passed == len(sample_ins) else 1
 
 
-def _cmd_reset(args: argparse.Namespace) -> int:
-    """Optionally save cf.cpp into solved/, then restore cf.cpp from Template.cpp."""
-    cf_path = ROOT / "cf.cpp"
-    tpl_path = ROOT / "Template.cpp"
-    if not tpl_path.exists():
-        raise RuntimeError("Template.cpp not found in workspace.")
+def _prepare_stress_runner(spec: str, label: str, debug: bool = False, quiet: bool = False) -> list[str]:
+    """Resolve or compile a stress-test executable (.py, .cpp, or binary)."""
+    path = Path(spec).expanduser()
+    if not path.is_absolute():
+        path = (ROOT / path).resolve()
+    if not path.exists():
+        raise RuntimeError(f"Stress {label} file not found: {path}")
 
+    if path.suffix == ".py":
+        return [sys.executable, str(path)]
+    if path.suffix in {".cpp", ".cc", ".cxx"}:
+        bin_dir = CACHE_DIR / "bin"
+        bin_path = bin_dir / f"{path.stem}_{label}"
+        comp = _compile_cpp(path, bin_path, debug=debug, quiet=quiet)
+        if comp.returncode != 0:
+            detail = comp.stderr.strip() if comp.stderr else f"exit code {comp.returncode}"
+            raise RuntimeError(f"Failed compiling {label} ({path.name}): {detail}")
+        return [str(bin_path)]
+    return [str(path)]
+
+
+def _cmd_stress(args: argparse.Namespace) -> int:
+    """Run differential stress testing (gen + brute vs solution) to isolate counterexamples."""
+    src_arg = args.source or str(_get_setting("source_file") or "cf.cpp")
+    timeout = args.timeout if args.timeout is not None else float(_get_setting("timeout") or 2.0)
+    as_json = getattr(args, "json", False)
+
+    if not as_json:
+        print(f"Preparing stress binaries for {src_arg}...")
+    sol_cmd = _prepare_stress_runner(src_arg, "sol", debug=args.debug, quiet=as_json)
+    gen_cmd = _prepare_stress_runner(args.gen, "gen", debug=False, quiet=as_json)
+    brute_cmd = _prepare_stress_runner(args.brute, "brute", debug=False, quiet=as_json)
+    chk_cmd = _prepare_stress_runner(args.checker, "chk", debug=False, quiet=as_json) if args.checker else None
+
+    SAMPLES_DIR.mkdir(parents=True, exist_ok=True)
+    for it in range(1, args.iters + 1):
+        gproc = subprocess.run(gen_cmd + [str(it)], capture_output=True, text=True, timeout=timeout, cwd=ROOT)
+        if gproc.returncode != 0:
+            raise RuntimeError(f"Generator failed on iter {it}: {gproc.stderr.strip()}")
+        inp = gproc.stdout
+
+        try:
+            bproc = subprocess.run(brute_cmd, input=inp, capture_output=True, text=True, timeout=timeout, cwd=ROOT)
+        except subprocess.TimeoutExpired as exc:
+            raise RuntimeError(f"Brute force timed out on iter {it}") from exc
+        if bproc.returncode != 0:
+            raise RuntimeError(f"Brute force exited {bproc.returncode} on iter {it}: {bproc.stderr.strip()}")
+
+        fail_reason = ""
+        stderr_txt = ""
+        got_txt = ""
+        try:
+            sproc = subprocess.run(sol_cmd, input=inp, capture_output=True, text=True, timeout=timeout, cwd=ROOT)
+            got_txt = sproc.stdout
+            stderr_txt = sproc.stderr.rstrip()
+            if sproc.returncode != 0:
+                fail_reason = f"RE (exit {sproc.returncode})"
+            elif chk_cmd is not None:
+                f_in = SAMPLES_DIR / "stress_fail.in"
+                f_exp = SAMPLES_DIR / "stress_fail.exp"
+                f_got = SAMPLES_DIR / "stress_fail.got"
+                f_in.write_text(inp, encoding="utf-8")
+                f_exp.write_text(bproc.stdout, encoding="utf-8")
+                f_got.write_text(got_txt, encoding="utf-8")
+                cproc = subprocess.run(
+                    chk_cmd + [str(f_in), str(f_got), str(f_exp)],
+                    capture_output=True,
+                    text=True,
+                    timeout=timeout,
+                    cwd=ROOT,
+                )
+                if cproc.returncode != 0:
+                    fail_reason = f"WA (checker: {cproc.stderr.strip() or cproc.stdout.strip() or 'rejected'})"
+            elif _normalize_output(got_txt) != _normalize_output(bproc.stdout):
+                fail_reason = "WA"
+        except subprocess.TimeoutExpired:
+            fail_reason = f"TLE (> {timeout}s)"
+
+        if fail_reason:
+            (SAMPLES_DIR / "stress_fail.in").write_text(inp, encoding="utf-8")
+            (SAMPLES_DIR / "stress_fail.exp").write_text(bproc.stdout, encoding="utf-8")
+            (SAMPLES_DIR / "stress_fail.got").write_text(got_txt, encoding="utf-8")
+            (ROOT / "input.txt").write_text(inp, encoding="utf-8")
+            if as_json:
+                _emit_json(
+                    {
+                        "ok": False,
+                        "iteration": it,
+                        "iters_total": args.iters,
+                        "reason": fail_reason,
+                        "stderr": stderr_txt,
+                        "input": inp,
+                        "expected": bproc.stdout,
+                        "got": got_txt,
+                        "saved_in": str((SAMPLES_DIR / "stress_fail.in").relative_to(ROOT)),
+                    }
+                )
+            else:
+                print(f"\nCounterexample found on iteration {it}/{args.iters}: {fail_reason}")
+                print("Saved failing input -> .cp_samples/stress_fail.in & input.txt")
+                print("--- Input ---")
+                print(inp.rstrip())
+                print("--- Expected ---")
+                print(bproc.stdout.rstrip())
+                print("--- Got ---")
+                print(got_txt.rstrip())
+                if stderr_txt:
+                    print("--- Stderr ---")
+                    print(stderr_txt)
+            return 1
+
+    if as_json:
+        _emit_json({"ok": True, "passed": args.iters, "iters_total": args.iters})
+    else:
+        print(f"Stress passed: {args.iters}/{args.iters} iterations.")
+    return 0
+
+
+def _append_history(entry: dict) -> None:
+    """Append a problem-solve log record to .cp_cache/history.jsonl."""
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    with HISTORY_PATH.open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps(entry) + "\n")
+
+
+def _load_history() -> list[dict]:
+    """Load training history records from .cp_cache/history.jsonl."""
+    if not HISTORY_PATH.exists():
+        return []
+    items: list[dict] = []
+    for line in HISTORY_PATH.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if line:
+            items.append(json.loads(line))
+    return items
+
+
+def _cmd_reset(args: argparse.Namespace) -> int:
+    """Optionally save solution into solved/ + log history, then reset from template."""
+    cf_path = ROOT / str(_get_setting("source_file") or "cf.cpp")
+    tpl_path = ROOT / str(_get_setting("template_file") or "Template.cpp")
+    as_json = getattr(args, "json", False)
+    if not tpl_path.exists():
+        raise RuntimeError(f"Template file not found in workspace: {tpl_path.name}")
+
+    saved_rel = None
+    logged_entry = None
     if args.save:
         if not cf_path.exists():
-            raise RuntimeError("cf.cpp not found to save.")
+            raise RuntimeError(f"{cf_path.name} not found to save.")
         SOLVED_DIR.mkdir(parents=True, exist_ok=True)
         safe_name = re.sub(r"[^a-zA-Z0-9_.-]+", "_", args.save.strip())
         if not safe_name.endswith(".cpp"):
             safe_name += ".cpp"
         dest = SOLVED_DIR / safe_name
         shutil.copyfile(cf_path, dest)
-        print(f"Saved {cf_path.name} -> {dest.relative_to(ROOT)}")
+        saved_rel = str(dest.relative_to(ROOT))
+
+        meta: dict = {}
+        meta_path = SAMPLES_DIR / "meta.json"
+        if meta_path.exists():
+            meta = json.loads(meta_path.read_text(encoding="utf-8"))
+
+        mistakes = [m.strip().lower() for m in (args.mistakes or "").split(",") if m.strip()]
+        logged_entry = {
+            "timestamp": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "name": args.save.strip(),
+            "file": saved_rel,
+            "problem": args.problem or meta.get("id") or args.save.strip(),
+            "platform": meta.get("platform", ""),
+            "url": meta.get("url", ""),
+            "outcome": args.outcome,
+            "mistakes": mistakes,
+            "notes": args.notes or "",
+        }
+        _append_history(logged_entry)
+        if not as_json:
+            print(f"Saved {cf_path.name} -> {saved_rel} (outcome: {args.outcome})")
 
     shutil.copyfile(tpl_path, cf_path)
-    print(f"Reset {cf_path.name} from {tpl_path.name}")
+    if not as_json:
+        print(f"Reset {cf_path.name} from {tpl_path.name}")
 
     if args.clear_samples and SAMPLES_DIR.exists():
         shutil.rmtree(SAMPLES_DIR)
-        print("Cleared .cp_samples/")
+        if not as_json:
+            print("Cleared .cp_samples/")
+
+    if as_json:
+        _emit_json({"ok": True, "saved": saved_rel, "logged": logged_entry, "reset_from": tpl_path.name})
+    return 0
+
+
+def _cmd_review(args: argparse.Namespace) -> int:
+    """Show spaced-repetition due items and mistake-tag stats from training history."""
+    records = _load_history()
+    as_json = getattr(args, "json", False)
+    if not records:
+        if as_json:
+            _emit_json({"total": 0, "due": [], "mistakes": {}, "outcomes": {}})
+        else:
+            print("No training history yet. Log problems with `python3 cp.py reset --save <name> --outcome ...`.")
+        return 0
+
+    now = datetime.now(timezone.utc)
+    intervals = {"upsolved": 1, "hinted": 3, "ac": args.days}
+    outcome_counts: dict[str, int] = {}
+    mistake_counts: dict[str, int] = {}
+    due: list[dict] = []
+
+    want_outcome = args.outcome.lower() if args.outcome else ""
+    want_tag = args.tag.lower().strip() if args.tag else ""
+
+    for rec in records:
+        out = str(rec.get("outcome", "ac")).lower()
+        outcome_counts[out] = outcome_counts.get(out, 0) + 1
+        for m in rec.get("mistakes", []):
+            mistake_counts[m] = mistake_counts.get(m, 0) + 1
+
+        if want_outcome and out != want_outcome:
+            continue
+        if want_tag and want_tag not in rec.get("mistakes", []):
+            continue
+
+        ts_str = rec.get("timestamp", "")
+        try:
+            dt = datetime.fromisoformat(ts_str.replace("Z", "+00:00"))
+            age_days = max(0, (now - dt).days)
+        except ValueError:
+            age_days = 0
+
+        threshold = intervals.get(out, args.days)
+        is_due = age_days >= threshold
+        if args.all or is_due:
+            due.append({**rec, "age_days": age_days, "due": is_due})
+
+    if as_json:
+        _emit_json(
+            {
+                "total": len(records),
+                "outcomes": outcome_counts,
+                "mistakes": dict(sorted(mistake_counts.items(), key=lambda kv: (-kv[1], kv[0]))),
+                "items": due,
+            }
+        )
+        return 0
+
+    print(f"Training Log ({len(records)} total): " + ", ".join(f"{k}={v}" for k, v in sorted(outcome_counts.items())))
+    if mistake_counts:
+        top_m = ", ".join(f"{k} ({v})" for k, v in sorted(mistake_counts.items(), key=lambda kv: (-kv[1], kv[0]))[:8])
+        print(f"Top mistake tags: {top_m}")
+
+    if not due:
+        print(f"No problems currently due for review (use --all to inspect all {len(records)}).")
+        return 0
+
+    label = "All matching entries" if args.all else "Due for review"
+    print(f"\n{label} ({len(due)}):")
+    for item in due:
+        tags = f" [{', '.join(item['mistakes'])}]" if item.get("mistakes") else ""
+        note = f" — {item['notes']}" if item.get("notes") else ""
+        url = f" | {item['url']}" if item.get("url") else ""
+        print(f"  {item['name']:<18} | {item['outcome']:<8} | {item['age_days']:2d}d ago{tags}{note}{url}")
     return 0
 
 
@@ -1350,8 +2614,9 @@ _HINT_LINK_RE = re.compile(r"(\[[^\]]+\]\((https?://[^)]+)\)\s*\*\()([^)*]+?)(\)
 
 
 def _cmd_hints(args: argparse.Namespace) -> int:
-    """Toggle technique/tag spoilers in CLI pick output and cp_weekly_plan.md."""
+    """Toggle technique/tag spoilers in CLI pick output and weekly plan markdown."""
     cfg = _load_config()
+    plan_path = ROOT / str(_get_setting("plan_file") or "cp_weekly_plan.md")
     saved: dict[str, str] = {}
     if PLAN_HINTS_PATH.exists():
         saved = json.loads(PLAN_HINTS_PATH.read_text(encoding="utf-8"))
@@ -1361,9 +2626,9 @@ def _cmd_hints(args: argparse.Namespace) -> int:
         print(f"Hints: {state} | {len(saved)} checklist hints archived")
         return 0
 
-    if not PLAN_PATH.exists():
-        raise RuntimeError(f"Plan file not found: {PLAN_PATH}")
-    text = PLAN_PATH.read_text(encoding="utf-8")
+    if not plan_path.exists():
+        raise RuntimeError(f"Plan file not found: {plan_path}")
+    text = plan_path.read_text(encoding="utf-8")
 
     if args.mode == "off":
         cfg["no_spoilers"] = True
@@ -1388,8 +2653,8 @@ def _cmd_hints(args: argparse.Namespace) -> int:
 
         CACHE_DIR.mkdir(parents=True, exist_ok=True)
         PLAN_HINTS_PATH.write_text(json.dumps(saved, indent=2), encoding="utf-8")
-        PLAN_PATH.write_text("".join(out_lines), encoding="utf-8")
-        print(f"Spoilers OFF: hid {changed} hint(s) in {PLAN_PATH.name} and disabled [tags] in `pick`.")
+        plan_path.write_text("".join(out_lines), encoding="utf-8")
+        print(f"Spoilers OFF: hid {changed} hint(s) in {plan_path.name} and disabled [tags] in `pick`.")
         return 0
 
     # args.mode == "on"
@@ -1414,8 +2679,8 @@ def _cmd_hints(args: argparse.Namespace) -> int:
             line = _HINT_LINK_RE.sub(_restore, line)
         out_lines.append(line)
 
-    PLAN_PATH.write_text("".join(out_lines), encoding="utf-8")
-    print(f"Spoilers ON: restored {restored} hint(s) in {PLAN_PATH.name} and enabled [tags] in `pick`.")
+    plan_path.write_text("".join(out_lines), encoding="utf-8")
+    print(f"Spoilers ON: restored {restored} hint(s) in {plan_path.name} and enabled [tags] in `pick`.")
     return 0
 
 
@@ -1423,14 +2688,20 @@ def build_parser() -> argparse.ArgumentParser:
     """Construct CLI argument parser."""
     parser = argparse.ArgumentParser(
         prog="cp.py",
-        description="Minimal CP workflow CLI (AtCoder + CF Educational + CSES).",
+        description="CP training & workflow CLI (AtCoder, CF, CSES, LC, CP-Algorithms, USACO Guide).",
     )
     sub = parser.add_subparsers(dest="cmd", required=True)
+
+    p_cfg = sub.add_parser("config", help="Show or update CLI preferences in .cp_cache/config.json.")
+    p_cfg.add_argument("action", choices=["show", "set", "unset"], help="Config action.")
+    p_cfg.add_argument("key", nargs="?", default="", help="Setting name for set/unset.")
+    p_cfg.add_argument("value", nargs="?", default=None, help="New value for set.")
+    p_cfg.add_argument("--json", action="store_true", help="Output JSON.")
 
     p_pick = sub.add_parser("pick", help="Find non-ad-hoc problems by difficulty, category, or tags.")
     p_pick.add_argument(
         "--source",
-        choices=["atcoder", "cf-edu", "cf", "cses", "lc", "cpalgo"],
+        choices=["atcoder", "cf-edu", "cf", "cses", "lc", "cpalgo", "usaco"],
         default="atcoder",
         help="Problem source (default: atcoder).",
     )
@@ -1441,30 +2712,30 @@ def build_parser() -> argparse.ArgumentParser:
     p_pick.add_argument(
         "--difficulty",
         default="all",
-        help="LeetCode difficulty filter: easy, medium, hard, comma-separated, or all (default: all).",
+        help="LC/USACO difficulty filter (e.g. easy,medium,hard or 'very easy,normal,starred'; default: all).",
     )
     p_pick.add_argument("--include-paid", action="store_true", help="Include LeetCode Premium problems.")
     p_pick.add_argument(
         "--tags",
         default="",
-        help="CF/LC tags or cpalgo platforms (e.g. dp,graphs or cf,spoj,uva; 'list' for LC/cpalgo).",
+        help="CF/LC tags, USACO tags/platforms, or cpalgo platforms ('list' for breakdown).",
     )
-    p_pick.add_argument("--all-tags", action="store_true", help="Require ALL listed CF/LC tags instead of ANY.")
+    p_pick.add_argument("--all-tags", action="store_true", help="Require ALL listed tags instead of ANY.")
     p_pick.add_argument(
         "--exclude-tags",
         default="",
-        help="CF/LC tags or cpalgo platforms to exclude (e.g. 'constructive algorithms,games').",
+        help="Tags or platforms to exclude (e.g. 'constructive algorithms,games').",
     )
     p_pick.add_argument(
         "--category",
         default="",
-        help="CSES/cpalgo category or topic substring(s), comma-separated (e.g. 'dp,tree'), or 'list' for stats.",
+        help="CSES/cpalgo/USACO category, division, or topic substring(s), or 'list' for stats.",
     )
     p_pick.add_argument(
         "--status",
         choices=["unsolved", "attempted", "solved", "all"],
         default="unsolved",
-        help="CSES/LC personal status filter (default: unsolved).",
+        help="Solved status filter (default: unsolved).",
     )
     p_pick.add_argument(
         "--sort",
@@ -1472,22 +2743,23 @@ def build_parser() -> argparse.ArgumentParser:
         default="order",
         help="CSES/LC sort mode: order, solves (highest AC/rate), or hardest (lowest AC rate).",
     )
-    p_pick.add_argument("--user", default="", help="AtCoder/CF handle to exclude already-AC problems.")
+    p_pick.add_argument("--user", default="", help="AtCoder/CF handle (overrides configured default).")
     p_pick.add_argument("--limit", type=int, default=12, help="Number of results to print (default: 12).")
     p_pick.add_argument("--random", action="store_true", help="Shuffle matches instead of sorting.")
-    p_pick.add_argument("--refresh", action="store_true", help="Force refresh cached API/CSES data.")
+    p_pick.add_argument("--refresh", action="store_true", help="Force refresh cached API/guide data.")
     p_pick.add_argument(
         "--no-spoilers",
         "--hide-tags",
         dest="no_spoilers",
         action="store_true",
-        help="Hide [tags] and CSES categories in output.",
+        help="Hide [tags] and categories/modules in output.",
     )
     p_pick.add_argument(
         "--spoilers",
         action="store_true",
         help="Show [tags] even when `hints off` is active.",
     )
+    p_pick.add_argument("--json", action="store_true", help="Output JSON.")
 
     p_import_cses = sub.add_parser(
         "import-cses",
@@ -1506,19 +2778,51 @@ def build_parser() -> argparse.ArgumentParser:
         help="Print the browser console JS snippet to export LeetCode problems JSON.",
     )
 
-    p_fetch = sub.add_parser("fetch", help="Fetch sample inputs/outputs into .cp_samples/ and input.txt.")
-    p_fetch.add_argument("target", help="AtCoder ID (abc350_d), CSES ID (1643), or full URL.")
+    p_fetch = sub.add_parser("fetch", help="Fetch sample inputs/outputs and spoiler-free statement into .cp_samples/.")
+    p_fetch.add_argument("target", help="AtCoder ID (abc350_d), CSES ID (1643), CF ID (1795C), or full URL.")
+    p_fetch.add_argument("--json", action="store_true", help="Output JSON.")
+
+    p_sample = sub.add_parser("sample", help="Manually add, list, or clear local samples in .cp_samples/.")
+    p_sample.add_argument("action", choices=["add", "list", "clear"], help="Sample action.")
+    p_sample.add_argument("--in", dest="in_file", default="", help="Path to input file for `add`.")
+    p_sample.add_argument("--out", dest="out_file", default="", help="Path to expected output file for `add`.")
+    p_sample.add_argument("--clipboard", action="store_true", help="Read input from system clipboard for `add`.")
+    p_sample.add_argument("--reset", action="store_true", help="Clear existing samples before adding sample_1.")
+    p_sample.add_argument("--json", action="store_true", help="Output JSON.")
 
     p_test = sub.add_parser("test", help="Compile and run solution against .cp_samples/.")
-    p_test.add_argument("source", nargs="?", default="cf.cpp", help="C++ file to test (default: cf.cpp).")
+    p_test.add_argument("source", nargs="?", default=None, help="C++ file to test (default: configured source_file).")
     p_test.add_argument("--debug", action="store_true", help="Compile with ASan + UBSan + _GLIBCXX_DEBUG.")
-    p_test.add_argument("--timeout", type=float, default=4.0, help="Per-sample timeout in seconds (default: 4.0).")
+    p_test.add_argument("--timeout", type=float, default=None, help="Per-sample timeout in seconds (default: configured).")
+    p_test.add_argument("--json", action="store_true", help="Output JSON.")
 
-    p_reset = sub.add_parser("reset", help="Optionally save cf.cpp and reset from Template.cpp.")
-    p_reset.add_argument("--save", default="", help="Save current cf.cpp into solved/<name>.cpp before resetting.")
+    p_stress = sub.add_parser("stress", help="Differential stress tester (gen + brute vs solution).")
+    p_stress.add_argument("source", nargs="?", default=None, help="C++ file to stress-test (default: configured source_file).")
+    p_stress.add_argument("--gen", required=True, help="Generator (.py or .cpp); invoked with iteration index.")
+    p_stress.add_argument("--brute", required=True, help="Reference brute-force (.py or .cpp).")
+    p_stress.add_argument("--checker", default="", help="Optional custom checker (.py or .cpp) taking <in> <got> <exp>.")
+    p_stress.add_argument("--iters", type=int, default=200, help="Max iterations (default: 200).")
+    p_stress.add_argument("--timeout", type=float, default=None, help="Per-run timeout in seconds.")
+    p_stress.add_argument("--debug", action="store_true", help="Compile target solution with ASan + UBSan.")
+    p_stress.add_argument("--json", action="store_true", help="Output JSON.")
+
+    p_reset = sub.add_parser("reset", help="Archive solution + log training history, then reset from template.")
+    p_reset.add_argument("--save", default="", help="Save current solution into solved/<name>.cpp before resetting.")
+    p_reset.add_argument("--problem", default="", help="Problem ID/URL (auto-detected from .cp_samples/meta.json if omitted).")
+    p_reset.add_argument("--outcome", choices=["ac", "hinted", "upsolved"], default="ac", help="Solve outcome (default: ac).")
+    p_reset.add_argument("--mistakes", default="", help="Comma-separated mistake/topic tags (e.g. overflow,dp-state).")
+    p_reset.add_argument("--notes", default="", help="Short takeaway note for spaced repetition.")
     p_reset.add_argument("--clear-samples", action="store_true", help="Also clear .cp_samples/.")
+    p_reset.add_argument("--json", action="store_true", help="Output JSON.")
 
-    p_hints = sub.add_parser("hints", help="Toggle technique spoilers in `pick` output and cp_weekly_plan.md.")
+    p_review = sub.add_parser("review", help="View spaced-repetition due items and mistake stats.")
+    p_review.add_argument("--days", type=int, default=7, help="Days before AC problems become due for review (default: 7).")
+    p_review.add_argument("--outcome", choices=["ac", "hinted", "upsolved"], default=None, help="Filter by outcome.")
+    p_review.add_argument("--tag", default="", help="Filter by mistake/topic tag.")
+    p_review.add_argument("--all", action="store_true", help="Show all logged entries regardless of due date.")
+    p_review.add_argument("--json", action="store_true", help="Output JSON.")
+
+    p_hints = sub.add_parser("hints", help="Toggle technique spoilers in `pick` output and weekly plan.")
     p_hints.add_argument("mode", choices=["on", "off", "status"], help="Turn spoilers on, off, or check status.")
 
     p_cpalgo_doc = sub.add_parser(
@@ -1528,6 +2832,13 @@ def build_parser() -> argparse.ArgumentParser:
     p_cpalgo_doc.add_argument("--output", default="cp_algorithms.md", help="Output markdown path (default: cp_algorithms.md).")
     p_cpalgo_doc.add_argument("--refresh", action="store_true", help="Force refresh cached cp-algorithms data.")
 
+    p_usaco_doc = sub.add_parser(
+        "usaco-doc",
+        help="Generate/refresh usaco_guide.md curriculum and practice checklist.",
+    )
+    p_usaco_doc.add_argument("--output", default="usaco_guide.md", help="Output markdown path (default: usaco_guide.md).")
+    p_usaco_doc.add_argument("--refresh", action="store_true", help="Force refresh cached USACO Guide data.")
+
     return parser
 
 
@@ -1535,6 +2846,8 @@ def main() -> int:
     parser = build_parser()
     args = parser.parse_args()
     try:
+        if args.cmd == "config":
+            return _cmd_config(args)
         if args.cmd == "pick":
             if args.source == "atcoder":
                 return _cmd_pick_atcoder(args)
@@ -1544,6 +2857,8 @@ def main() -> int:
                 return _cmd_pick_lc(args)
             if args.source == "cpalgo":
                 return _cmd_pick_cpalgo(args)
+            if args.source == "usaco":
+                return _cmd_pick_usaco(args)
             return _cmd_pick_cf(args, edu_only=(args.source == "cf-edu"))
         if args.cmd == "import-cses":
             return _cmd_import_cses(args)
@@ -1553,16 +2868,27 @@ def main() -> int:
             return _cmd_lc_snippet(args)
         if args.cmd == "fetch":
             return _cmd_fetch(args)
+        if args.cmd == "sample":
+            return _cmd_sample(args)
         if args.cmd == "test":
             return _cmd_test(args)
+        if args.cmd == "stress":
+            return _cmd_stress(args)
         if args.cmd == "reset":
             return _cmd_reset(args)
+        if args.cmd == "review":
+            return _cmd_review(args)
         if args.cmd == "hints":
             return _cmd_hints(args)
         if args.cmd == "cpalgo-doc":
             return _cmd_cpalgo_doc(args)
+        if args.cmd == "usaco-doc":
+            return _cmd_usaco_doc(args)
     except RuntimeError as exc:
-        print(f"Error: {exc}", file=sys.stderr)
+        if getattr(args, "json", False):
+            _emit_json({"ok": False, "error": str(exc)})
+        else:
+            print(f"Error: {exc}", file=sys.stderr)
         return 1
     return 0
 

@@ -1,6 +1,6 @@
 # `cp.py` — Lightweight CP Workflow CLI
 
-A zero-dependency Python 3 CLI for [CP_Templates](.) focused on **technique-driven practice** (**AtCoder ABC / EDPC**, **Educational Codeforces**, **CSES**, and **LeetCode**) without browser tab clutter.
+A zero-dependency Python 3 CLI for [CP_Templates](.) focused on **technique-driven practice** (**AtCoder**, **Codeforces**, **CSES**, **LeetCode**, **CP-Algorithms**, and **USACO Guide**) without browser tab clutter—built for both human workflows and AI coding coaches ([AGENTS.md](AGENTS.md)).
 
 ---
 
@@ -37,25 +37,26 @@ Uses local JSON caches in `.cp_cache/` (7-day TTL for Kenkoooo & Codeforces; loc
 
 | Flag | Default | Description |
 | :--- | :--- | :--- |
-| `--source` | `atcoder` | `atcoder`, `cf-edu` (Educational Rounds only), `cf`, `cses`, `lc`, or `cpalgo` |
+| `--source` | `atcoder` | `atcoder`, `cf-edu` (Educational Rounds only), `cf`, `cses`, `lc`, `cpalgo`, or `usaco` |
 | `--contest` | `abc` | AtCoder contest prefix (`abc`, `dp` for EDPC, `all`, or e.g. `abc3`) |
 | `--task` | `d,e,f` | AtCoder task indices (comma-separated, or `all`) |
 | `--min-diff` | `1000` | Minimum IRT difficulty (AtCoder) or rating (CF) |
 | `--max-diff` | `1600` | Maximum IRT difficulty (AtCoder) or rating (CF) |
-| `--difficulty` | `all` | LeetCode difficulty (`easy`, `medium`, `hard`, comma-separated, or `all`) |
+| `--difficulty` | `all` | LC/USACO difficulty (`easy`, `medium`, `hard`, `very easy`, `very hard`, `starred`, or `all`) |
 | `--include-paid` | `false` | Include LeetCode Premium problems |
-| `--tags` | `""` | CF/LC tags or `cpalgo` platforms (e.g., `dp,graphs`, `cf,spoj,uva`; `list` for LC/`cpalgo`) |
+| `--tags` | `""` | CF/LC/USACO tags or `cpalgo`/`usaco` platforms (`'list'` for breakdown) |
 | `--all-tags` | `false` | Require **all** tags in `--tags` instead of **any** |
-| `--exclude-tags` | `""` | CF/LC tags or `cpalgo` platforms to exclude (e.g., `"constructive algorithms,games"`) |
-| `--category` | `""` | CSES/`cpalgo` category or topic substring(s), e.g. `dp,tree`, or `list` for stats |
-| `--status` | `unsolved` | CSES/LC personal status (`unsolved`, `attempted`, `solved`, `all`) |
+| `--exclude-tags` | `""` | Tags or platforms to exclude (e.g., `"constructive algorithms,games"`) |
+| `--category` | `""` | CSES/`cpalgo`/USACO category, division, or topic substring(s), or `'list'` for stats |
+| `--status` | `unsolved` | Solved status filter (`unsolved`, `attempted`, `solved`, `all`) |
 | `--sort` | `order` | CSES/LC sort: `order`, `solves` (AC/rate desc), or `hardest` (AC rate asc) |
-| `--user` | `""` | AtCoder/CF handle — excludes problems you already AC'd |
+| `--user` | `""` | AtCoder/CF handle (overrides configured default) |
 | `--limit` | `12` | Max problems to display |
 | `--random` | `false` | Shuffle matches instead of sorting |
-| `--refresh` | `false` | Force re-download of cached API / CSES data (preserves imported CSES statuses) |
-| `--no-spoilers` | `false` | Hide `[tags]` (CF/LC) and category column (CSES) in `pick` output |
+| `--refresh` | `false` | Force re-download of cached API / guide data (preserves imported CSES statuses) |
+| `--no-spoilers` | `false` | Hide `[tags]` and category/module info in `pick` output |
 | `--spoilers` | `false` | Temporarily show `[tags]` even when `hints off` is active |
+| `--json` | `false` | Output structured JSON (supported on `pick`, `fetch`, `sample`, `test`, `stress`, `review`, `config`) |
 
 **Useful Presets:**
 
@@ -81,6 +82,10 @@ python3 cp.py pick --source lc --difficulty hard --tags dp,graph,union-find --ra
 python3 cp.py pick --source cpalgo --category list
 python3 cp.py pick --source cpalgo --category "disjoint set"
 python3 cp.py pick --source cpalgo --category segment --tags cf,spoj --random
+
+# USACO Guide divisions, starred Gold problems, or specific modules
+python3 cp.py pick --source usaco --category list
+python3 cp.py pick --source usaco --category gold --difficulty easy,medium,starred --random
 ```
 
 ---
@@ -169,9 +174,14 @@ Accepts:
 - **CSES ID or URL:** `1643`, or `https://cses.fi/problemset/task/1643`
 - **Codeforces ID or URL:** `1795C` or `https://codeforces.com/problemset/problem/1795/C`
 
-Saves `sample_1.in`, `sample_1.out`, ... inside `.cp_samples/` and copies `sample_1.in` into `input.txt` so VS Code's `Run C++` task also works immediately.
+Saves `sample_1.in`, `sample_1.out`, ... plus a spoiler-free `statement.md` and `meta.json` inside `.cp_samples/`, and copies `sample_1.in` into `input.txt` so VS Code's `Run C++` task also works immediately.
 
-> **Note on Codeforces:** Codeforces sometimes returns HTTP 403 / anti-bot protection to automated HTTP clients. If `fetch` reports a 403 for CF, paste the sample test manually into `.cp_samples/sample_1.in` & `.cp_samples/sample_1.out` (or `input.txt`).
+> **Note on blocked sites (CF / USACO.org / SPOJ):** If automated HTML fetch returns 403, add samples manually without leaving the terminal:
+> ```bash
+> python3 cp.py sample add                # interactive paste (end blocks with === or Ctrl+D)
+> python3 cp.py sample add --clipboard    # read input from clipboard
+> python3 cp.py sample list               # inspect .cp_samples/
+> ```
 
 ---
 
@@ -188,19 +198,43 @@ Matches [.vscode/tasks.json](.vscode/tasks.json) compiler flags, compares stdout
 
 ---
 
-### 4. `reset` — Archive & Reset Template
+### 4. `stress` — Find Minimal Counterexamples Automatically
 
 ```bash
-python3 cp.py reset --save abc350_d --clear-samples
+python3 cp.py stress --gen gen.py --brute brute.cpp --iters 200 --debug
 ```
 
-- `--save <name>`: Copies `cf.cpp` into `solved/<name>.cpp` before resetting.
-- Restores `cf.cpp` from [Template.cpp](Template.cpp).
-- `--clear-samples`: Removes `.cp_samples/` so old tests aren't accidentally re-run on the next problem.
+Runs `gen <iter>` + `brute` against your solution (`cf.cpp` or configured `source_file`). On the first mismatch, RE, or TLE, it stops and saves `.cp_samples/stress_fail.in`, `.exp`, and `.got` (plus copies the failing input to `input.txt`). Supports `.py` or `.cpp` for `--gen`, `--brute`, and optional `--checker`.
 
 ---
 
-### 5. `hints` — Disable/Enable Spoilers Everywhere
+### 5. `reset` & `review` — Archive, Log History & Spaced Repetition
+
+```bash
+python3 cp.py reset --save abc350_d --clear-samples
+python3 cp.py reset --save cses_1097 --outcome hinted --mistakes "dp-state,overflow" --notes "0LL in accumulate" --clear-samples
+python3 cp.py review               # show due upsolves / hinted items & top mistake tags
+python3 cp.py review --all         # inspect full training log
+```
+
+- `--save <name>`: Copies `cf.cpp` into `solved/<name>.cpp`, logs metadata to `.cp_cache/history.jsonl` (gitignored), and resets from [Template.cpp](Template.cpp).
+
+---
+
+### 6. `config` — Portable User Preferences
+
+```bash
+python3 cp.py config show
+python3 cp.py config set atcoder_user <handle>
+python3 cp.py config set cf_user <handle>
+python3 cp.py config set source_file cf.cpp
+```
+
+Stored in `.cp_cache/config.json` (gitignored) so anyone cloning the repo can set handles, compiler flags, or file names without modifying `cp.py`.
+
+---
+
+### 7. `hints` — Disable/Enable Spoilers Everywhere
 
 Want zero tag or technique hints while practicing?
 
@@ -214,18 +248,20 @@ Or pass `--no-spoilers` / `--spoilers` per command on `pick` without changing th
 
 ---
 
-### 6. `cpalgo-doc` — Sync `cp_algorithms.md` Reference Page
+### 8. `cpalgo-doc` & `usaco-doc` — Sync Reference Pages
 
 ```bash
-python3 cp.py cpalgo-doc             # writes cp_algorithms.md from cached/live cp-algorithms index
-python3 cp.py cpalgo-doc --refresh   # force re-download from cp-algorithms/cp-algorithms
+python3 cp.py cpalgo-doc --refresh   # writes cp_algorithms.md
+python3 cp.py usaco-doc --refresh    # writes usaco_guide.md
 ```
 
-Generates [cp_algorithms.md](cp_algorithms.md) linking every `cp-algorithms` article, matching local templates in this repo, and all practice problems (preserving any `[x]` checkboxes you've already ticked).
+Generates [cp_algorithms.md](cp_algorithms.md) and [usaco_guide.md](usaco_guide.md) (preserving any `[x]` checkboxes you've already ticked).
+
+> **Maintenance:** If any upstream API/HTML source changes or breaks, copy-paste the **Source Audit Prompt** in [AGENTS.md](AGENTS.md#5-source-audit-prompt-if-any-source-breaks-or-goes-outdated) to an AI agent to check all endpoints at once.
 
 ---
 
 ## Generated Directories
-- `.cp_cache/` — Cached Kenkoooo & Codeforces API JSON (auto-refreshes every 7 days).
-- `.cp_samples/` — Sample `sample_*.in` / `sample_*.out` pairs for the active problem.
-- `solved/` — Optional archived solutions created by `cp.py reset --save <name>`.
+- `.cp_cache/` — Cached API/guide JSON, `config.json`, and personal `history.jsonl` (gitignored).
+- `.cp_samples/` — Active problem's `sample_*.in`/`.out`, `statement.md`, `meta.json`, and `stress_fail.*` (gitignored).
+- `solved/` — Optional archived solutions created by `cp.py reset --save <name>` (gitignored).
