@@ -45,14 +45,14 @@
   - [x] [Removal Game](https://cses.fi/problemset/task/1097) *(CSES)*
   - [x] [Projects](https://cses.fi/problemset/task/1140) *(CSES)*
 - **Thu:**
-  - [ ] [Increasing Subsequence](https://cses.fi/problemset/task/1145) *(CSES — $O(N \log N)$ LIS)*
-  - [ ] [Basketball Exercise](https://codeforces.com/problemset/problem/1195/C) *(CF 1400)*
+  - [x] [Increasing Subsequence](https://cses.fi/problemset/task/1145) *(CSES — $O(N \log N)$ LIS)*
+  - [x] [Basketball Exercise](https://codeforces.com/problemset/problem/1195/C) *(CF 1400)*
 - **Fri:**
-  - [ ] [Block Sequence](https://codeforces.com/problemset/problem/1881/E) *(CF 1500)*
-  - [ ] [Mortal Kombat Tower](https://codeforces.com/problemset/problem/1418/C) *(CF 1500)*
+  - [x] [Block Sequence](https://codeforces.com/problemset/problem/1881/E) *(CF 1500)*
+  - [x] [Mortal Kombat Tower](https://codeforces.com/problemset/problem/1418/C) *(CF 1500)*
 - **Sat:**
-  - [ ] [Sending a Sequence Over the Network](https://codeforces.com/problemset/problem/1741/E) *(CF 1600)*
-  - [ ] [Good Subarrays](https://codeforces.com/problemset/problem/1398/C) *(CF 1600)*
+  - [x] [Sending a Sequence Over the Network](https://codeforces.com/problemset/problem/1741/E) *(CF 1600)*
+  - [x] [Good Subarrays](https://codeforces.com/problemset/problem/1398/C) *(CF 1600)*
 - **Sun:** Run `cp.py review` on `hinted`/`upsolved` Week 2 DP problems; optional extra DP drill via `cp.py pick --source usaco --category dp --difficulty easy,medium,starred` or `cp.py pick --source cpalgo --category dynamic`.
 
 ---
