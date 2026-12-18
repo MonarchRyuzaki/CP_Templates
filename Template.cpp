@@ -9,6 +9,7 @@ typedef tree<pair<int, int>, null_type, less<pair<int, int>>, rb_tree_tag, tree_
 // #define MOD 998244353
 #define INF 1e18
 #define int long long
+#define endl '\n'
 #define pb push_back
 #define ppb pop_back
 #define pf push_front
@@ -25,6 +26,8 @@ typedef tree<pair<int, int>, null_type, less<pair<int, int>>, rb_tree_tag, tree_
 #define vvpii vector<vector<pii>>
 #define set_bits __builtin_popcountll
 #define vpii vector<pii>
+template <size_t K> using ai = array<int, K>;
+template <typename T> using minpq = priority_queue<T, vector<T>, greater<T>>;
 #define vd vector<double>
 #define vvd vector<vector<double>>
 #define ff first
@@ -98,9 +101,13 @@ void no() { cout << "NO" << endl; }
 int u, v, w, n, m, q, k, r, x, l, h, y, ans = 0, N = 3e5 + 1;
 string s, t, p;
 vi a(N), b(N);
-//        N   E  S  W
+//        U   R  D  L
 vi dx = { -1, 0, 1, 0};
 vi dy = { 0, 1, 0, -1};
+const string DIR = "URDL";
+bool ok(int row, int col, int base = 0, int rows = n, int cols = m) {
+    return row >= base && row < rows + base && col >= base && col < cols + base;
+}
 int lim = 2e5;
 int dp[210][210][210];
 int ex[210][210];

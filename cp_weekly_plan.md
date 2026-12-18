@@ -61,14 +61,14 @@
 > **Repo Templates:** [Dijkstra.cpp](Dijkstra.cpp), [DisjointSet.cpp](DisjointSet.cpp), [BinaryLifting.cpp](BinaryLifting.cpp), [Prims.cpp](Prims.cpp), [BellmanFord.cpp](BellmanFord.cpp)
 
 - **Mon:**
-  - [ ] [Monsters](https://cses.fi/problemset/task/1194) *(CSES)*
-  - [ ] [Round Trip](https://cses.fi/problemset/task/1669) *(CSES)*
+  - [x] [Monsters](https://cses.fi/problemset/task/1194) *(CSES)*
+  - [x] [Round Trip](https://cses.fi/problemset/task/1669) *(CSES)*
 - **Tue:**
-  - [ ] [Flight Discount](https://cses.fi/problemset/task/1195) *(CSES)*
-  - [ ] [Longest Flight Route](https://cses.fi/problemset/task/1680) *(CSES)*
+  - [x] [Flight Discount](https://cses.fi/problemset/task/1195) *(CSES)*
+  - [x] [Longest Flight Route](https://cses.fi/problemset/task/1680) *(CSES)*
 - **Wed:**
-  - [ ] [Road Construction](https://cses.fi/problemset/task/1676) *(CSES)*
-  - [ ] [Company Queries II](https://cses.fi/problemset/task/1688) *(CSES)*
+  - [x] [Road Construction](https://cses.fi/problemset/task/1676) *(CSES)*
+  - [x] [Company Queries II](https://cses.fi/problemset/task/1688) *(CSES)*
 - **Thu:**
   - [ ] [Tree Diameter](https://cses.fi/problemset/task/1131) *(CSES)*
   - [ ] [Tree Distances II](https://cses.fi/problemset/task/1133) *(CSES)*

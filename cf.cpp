@@ -8,8 +8,9 @@ typedef tree<pair<int, int>, null_type, less<pair<int, int>>, rb_tree_tag, tree_
 // order_of_key(x) -> number of element less than x
 #define MOD 1000000007
 // #define MOD 998244353
-#define INF 1e18
+#define INF LLONG_MAX
 #define int long long
+#define endl '\n'
 #define pb push_back
 #define ppb pop_back
 #define pf push_front
@@ -26,6 +27,9 @@ typedef tree<pair<int, int>, null_type, less<pair<int, int>>, rb_tree_tag, tree_
 #define vvpii vector<vector<pii>>
 #define set_bits __builtin_popcountll
 #define vpii vector<pii>
+template <size_t K>
+using ai = array<int, K>;
+template <typename T> using minpq = priority_queue<T, vector<T>, greater<T>>;
 #define vd vector<double>
 #define vvd vector<vector<double>>
 #define ff first
@@ -168,9 +172,13 @@ void no() { cout << "NO" << endl; }
 int u, v, w, n, m, q, k, r, x, l, h, y, ans = 0, N = 3e5 + 1;
 string s, t, p;
 vi a(N), b(N);
-//        N   E  S  W
-vi dx = {-1, 0, 1, 0};
-vi dy = {0, 1, 0, -1};
+//        U   R  D  L
+vi dx = {0, -1, 0, 1, 0};
+vi dy = {0, 0, 1, 0, -1};
+const string DIR = "#URDL";
+bool ok(int row, int col, int base = 0, int rows = n, int cols = m) {
+    return row >= base && row < rows + base && col >= base && col < cols + base;
+}
 int lim = 2e5;
 int dp[210][210][210];
 int ex[210][210];
@@ -179,24 +187,63 @@ int ex[210][210];
 // STL
 // Greedy
 // DP
+// Graph (BFS, DFS, Shortest Path - Dijsktra, DisjointSet, LCA)
 
 void solve() {
-    cin >> n;
-    vi a(n+1), dp(n+1);
-    for (int i = 1; i <= n; i++) {
-        cin >> a[i];
+    cin >> n >> m;
+    vvi adj(n+1);
+    vi dist(n+1);
+    vvi up(n+1, vi (26, 0));
+    for (int i = 2; i <= n; i++) {
+        cin >> u;
+        adj[u].pb(i);
+        adj[i].pb(u);
     }
-    dp[0] = 1;
-    for (int i = 1; i <= n; i++) {
-        if (i - a[i] - 1 >= 0) {
-            dp[i] = dp[i] | dp[i-a[i]-1];
+    auto dfs = [&](int u, int p, int d, auto &&dfs) -> void {
+        dist[u] = d;
+        up[u][0] = p;
+        for (auto it: adj[u]) {
+            if (it == p) continue;
+            dfs(it, u, d+1, dfs);
         }
-        if (i + a[i] <= n) {
-            dp[i+a[i]] |= dp[i-1];
+    };
+    dfs(1, 0, 0, dfs);
+    for (int j = 1; j <= 26; j++) {
+        for (int i = 1; i <= n; i++) {
+            up[i][j] = up[up[i][j-1]][j-1];
         }
     }
-    if (dp[n]) yes();
-    else no();
+    auto kthPar = [&](int u, int k) -> int {
+        int ans = u;
+        for (int i = 0; i <= 26; i++) {
+            if (get_bit(k, i)) {
+                debug(k, i, ans);
+                ans = up[ans][i];
+                debug(k, i, ans);
+            }
+        }
+        return ans;
+    };
+    auto lca = [&](int u, int v) -> int {
+        if (dist[v] > dist[u]) swap(u, v);
+        int diff = dist[u] - dist[v];
+        debug(diff);
+        u = kthPar(u, diff);
+        debug(u, v);
+        if (u == v) return u;
+        for (int i = 26; i >= 0; i--) {
+            if (up[u][i] == up[v][i]) continue;
+            u = up[u][i];
+            v = up[v][i];
+            debug(u, v);
+        }
+        return up[u][0];
+    };
+    for (int i = 1; i <= m; i++) {
+        cin >> u >> v;
+        cout << lca(u, v) << endl;
+    }
+
 }
 
 signed main() {
@@ -212,8 +259,8 @@ signed main() {
     cout.tie(NULL);
     cout << fixed << setprecision(15);
     // pre();
-    int t;
-    cin >> t;
+    int t = 1;
+    // cin >> t;
     while (t--) {
         solve();
     }
