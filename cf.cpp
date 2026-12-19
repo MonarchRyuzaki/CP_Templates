@@ -189,41 +189,66 @@ int ex[210][210];
 // DP
 // Graph (BFS, DFS, Shortest Path - Dijsktra, DisjointSet, LCA, Diameter, Rerooting)
 
+class DisjointSet {
+    vector<int> parent, size;
+    int n;
+public:
+    DisjointSet(int n) {
+        parent.resize(n + 1); size.resize(n + 1);
+        for (int i = 0; i <= n; i++) {
+            parent[i] = i;
+            size[i] = 1;
+        }
+        this->n = n;
+    }
+    int getLeader(int node) {
+        if (node == parent[node]) return node;
+        return parent[node] = getLeader(parent[node]);
+    }
+    void merge(int u, int v) {
+        int ult_u = getLeader(u), ult_v = getLeader(v);
+        if (ult_u == ult_v) return;
+        if (size[ult_v] < size[ult_u]) {
+            parent[ult_v] = ult_u;
+            size[ult_u] += size[ult_v];
+        } else {
+            parent[ult_u] = ult_v;
+            size[ult_v] += size[ult_u];
+        }
+    }
+    int getNumberOfComponents() {
+        int count = 0;
+        for (int i = 1; i <= n; i++) {
+            count += (parent[i] == i);
+        }
+        return count;
+    }
+    int getCnt(int u) {
+        return size[getLeader(u)];
+    }
+};
+
 void solve() {
-    cin >> n;
+    cin >> n >> k;
     int m = n-1;
-    vvi adj(n+1);
-    vi dist(n+1), cnt(n+1, 1);
+    DisjointSet ds(n+1);
     for (int i = 1; i <= m; i++) {
-        cin >> u >> v;
-        adj[u].pb(v);
-        adj[v].pb(u);
+        cin >> u >> v >> w;
+        if (w == 0) {
+            ds.merge(u, v);
+        }
     }
-    dist[0] = -1;
-    auto dfs = [&](int u, int p, auto &&dfs) -> int {
-        dist[u] = dist[p]+1;
-        for (auto it: adj[u]) {
-            if (it == p) continue;
-            cnt[u] += dfs(it, u, dfs);
-        }
-        return cnt[u];
-    };
-    dfs(1, 0, dfs);
-    debug(dist, cnt);
-    vi ans(n+1);
-    auto reroot = [&](int u, int p, int d, auto &&reroot) -> void {
-        ans[u] = d;
-        for (auto it: adj[u]) {
-            if (it == p) continue;
-            reroot(it, u, d - 2 * cnt[it] + n, reroot);
-        }
-    };
-    int x = accumulate(all1(dist), 0ll);
-    reroot(1, 0, x, reroot);
+    int ans = expo(n, k, MOD);
+    set<int> st;
     for (int i = 1; i <= n; i++) {
-        cout << ans[i] << " ";
+        int l = ds.getLeader(i);
+        if (st.find(l) == st.end()) {
+            int c = ds.getCnt(l);
+            ans = mod_sub(ans, expo(c, k, MOD), MOD);
+            st.insert(l);
+        }
     }
-    cout << endl;
+    cout << ans << endl;
 }
 
 signed main() {

@@ -73,8 +73,8 @@
   - [x] [Tree Diameter](https://cses.fi/problemset/task/1131) *(CSES)*
   - [x] [Tree Distances II](https://cses.fi/problemset/task/1133) *(CSES)*
 - **Fri:**
-  - [ ] [Copil Copac Draws Trees](https://codeforces.com/problemset/problem/1830/A) *(CF 1400)*
-  - [ ] [Edgy Trees](https://codeforces.com/problemset/problem/1139/C) *(CF 1500)*
+  - [x] [Copil Copac Draws Trees](https://codeforces.com/problemset/problem/1830/A) *(CF 1400)*
+  - [x] [Edgy Trees](https://codeforces.com/problemset/problem/1139/C) *(CF 1500)*
 - **Sat:**
   - [ ] [Round Dance](https://codeforces.com/problemset/problem/1833/E) *(CF 1600)*
   - [ ] [Distinct Colors](https://cses.fi/problemset/task/1139) *(CSES)*
