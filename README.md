@@ -217,7 +217,7 @@ python3 cp.py review               # show due upsolves / hinted items & top mist
 python3 cp.py review --all         # inspect full training log
 ```
 
-- `--save <name>`: Copies `cf.cpp` into `solved/<name>.cpp`, logs metadata to `.cp_cache/history.jsonl` (gitignored), and resets from [Template.cpp](Template.cpp).
+- `--save <name>`: Copies `cf.cpp` into `solved/<name>.cpp`, logs metadata to `history.jsonl`, and resets from [Template.cpp](Template.cpp).
 
 ---
 
@@ -262,6 +262,7 @@ Generates [cp_algorithms.md](cp_algorithms.md) and [usaco_guide.md](usaco_guide.
 ---
 
 ## Generated Directories
-- `.cp_cache/` — Cached API/guide JSON, `config.json`, and personal `history.jsonl` (gitignored).
+- `.cp_cache/` — Cached API/guide JSON and `config.json` (gitignored).
+- `history.jsonl` — Git-tracked training log powering `cp.py review` and targeted recommendations.
 - `.cp_samples/` — Active problem's `sample_*.in`/`.out`, `statement.md`, `meta.json`, and `stress_fail.*` (gitignored).
 - `solved/` — Optional archived solutions created by `cp.py reset --save <name>` (gitignored).

@@ -70,8 +70,8 @@
   - [x] [Road Construction](https://cses.fi/problemset/task/1676) *(CSES)*
   - [x] [Company Queries II](https://cses.fi/problemset/task/1688) *(CSES)*
 - **Thu:**
-  - [ ] [Tree Diameter](https://cses.fi/problemset/task/1131) *(CSES)*
-  - [ ] [Tree Distances II](https://cses.fi/problemset/task/1133) *(CSES)*
+  - [x] [Tree Diameter](https://cses.fi/problemset/task/1131) *(CSES)*
+  - [x] [Tree Distances II](https://cses.fi/problemset/task/1133) *(CSES)*
 - **Fri:**
   - [ ] [Copil Copac Draws Trees](https://codeforces.com/problemset/problem/1830/A) *(CF 1400)*
   - [ ] [Edgy Trees](https://codeforces.com/problemset/problem/1139/C) *(CF 1500)*

@@ -1,3 +1,8 @@
+---
+name: cp-agent
+description: Spoiler-free competitive programming coach using cp.py and history.jsonl.
+---
+
 # Agent & AI-Coach Guide (`CP_Templates`)
 
 This repository is structured for **deliberate, spoiler-free competitive programming practice** with `cp.py`. When assisting a user here, prefer coaching from first principles and isolating minimal counterexamples over writing complete solutions (unless the user explicitly asks for code).
@@ -29,14 +34,27 @@ python3 cp.py stress --gen gen.py --brute brute.cpp --iters 200 --debug --json
 
 On the first failure, `cp.py stress` saves `.cp_samples/stress_fail.in`, `.exp`, `.got` and copies the failing input to `input.txt`. Trace the user's logic step-by-step on that minimal input to expose the broken invariant.
 
-## 3. Spaced Repetition & Mistake Tracking
-- Check what needs review or which mistake patterns keep recurring:
+## 3. Auto-Logging, Spaced Repetition & Targeted Recommendations
+The user should **not** have to run logging commands manually. Training history is git-tracked at `history.jsonl` (repo root, same schema used by `cp.py review`):
+
+- **Auto-log on completion / "ship":**
+  - Whenever the user confirms a solve (`done`, `submitted`, `AC`) or asks to `ship`, append a 1-line JSON object to `history.jsonl` with:
+    `timestamp` (ISO UTC), `name`, `file` (empty string if not saved to `solved/`), `problem`, `platform`, `url`, `outcome` (`ac`, `hinted`, `upsolved`), `mistakes` (array of lowercase tags), and a 1-line `notes` takeaway derived from the **actual** bugs/hints in the session.
+  - Skip duplicate entries if the same `problem` was already logged for the current attempt.
+  - For off-chat `[x]` checkboxes newly added to `cp_weekly_plan.md`, log them as `ac` with `mistakes: []` (asking at most one brief optional question if context is missing).
+  - Stick to concise, consistent mistake tags so stats aggregate cleanly: `off-by-one`, `oob`, `wrong-order`, `sentinel-init`, `stl-ub`, `overflow`, `dp-state`, `dp-transition`, `overwrite-vs-or`, `binary-search`, `graph-model`, `edge-case`.
+
+- **Targeted, spoiler-free recommendations:**
+  - Before recommending practice problems, run `python3 cp.py review --all --json`, check `cp_weekly_plan.md` to avoid completed items, and pull candidates via `python3 cp.py pick ... --json`.
+  - Weight picks toward recurring `mistakes` tags and `hinted`/`upsolved` areas, **without revealing which mistake tag triggered the pick** (keep recommendations spoiler-free unless the user asks for a hint).
+  - If `cf_user` or `atcoder_user` is configured in `cp.py config`, public APIs can be checked for recent WA/TLE/AC attempts too.
+
+- **Manual CLI (still available):**
   - `python3 cp.py review --json` (or `--all --json`)
-- When archiving an AC/upsolved problem, log the outcome (`ac`, `hinted`, `upsolved`), mistake tags, and takeaway:
   - `python3 cp.py reset --save <name> --outcome hinted --mistakes "overflow,dp-state" --notes "use 0LL in accumulate" --clear-samples --json`
 
 ## 4. Portability (`config`)
-Personal handles, default source/template paths, compiler settings, and history live in `.cp_cache/` (gitignored). Users cloning this repo can customize defaults without editing `cp.py`:
+Personal handles, default source/template paths, and compiler settings live in `.cp_cache/` (gitignored), while `history.jsonl` is tracked at repo root. Users cloning this repo can customize defaults without editing `cp.py`:
 
 ```bash
 python3 cp.py config show

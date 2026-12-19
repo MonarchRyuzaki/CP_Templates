@@ -187,63 +187,43 @@ int ex[210][210];
 // STL
 // Greedy
 // DP
-// Graph (BFS, DFS, Shortest Path - Dijsktra, DisjointSet, LCA)
+// Graph (BFS, DFS, Shortest Path - Dijsktra, DisjointSet, LCA, Diameter, Rerooting)
 
 void solve() {
-    cin >> n >> m;
+    cin >> n;
+    int m = n-1;
     vvi adj(n+1);
-    vi dist(n+1);
-    vvi up(n+1, vi (26, 0));
-    for (int i = 2; i <= n; i++) {
-        cin >> u;
-        adj[u].pb(i);
-        adj[i].pb(u);
-    }
-    auto dfs = [&](int u, int p, int d, auto &&dfs) -> void {
-        dist[u] = d;
-        up[u][0] = p;
-        for (auto it: adj[u]) {
-            if (it == p) continue;
-            dfs(it, u, d+1, dfs);
-        }
-    };
-    dfs(1, 0, 0, dfs);
-    for (int j = 1; j <= 26; j++) {
-        for (int i = 1; i <= n; i++) {
-            up[i][j] = up[up[i][j-1]][j-1];
-        }
-    }
-    auto kthPar = [&](int u, int k) -> int {
-        int ans = u;
-        for (int i = 0; i <= 26; i++) {
-            if (get_bit(k, i)) {
-                debug(k, i, ans);
-                ans = up[ans][i];
-                debug(k, i, ans);
-            }
-        }
-        return ans;
-    };
-    auto lca = [&](int u, int v) -> int {
-        if (dist[v] > dist[u]) swap(u, v);
-        int diff = dist[u] - dist[v];
-        debug(diff);
-        u = kthPar(u, diff);
-        debug(u, v);
-        if (u == v) return u;
-        for (int i = 26; i >= 0; i--) {
-            if (up[u][i] == up[v][i]) continue;
-            u = up[u][i];
-            v = up[v][i];
-            debug(u, v);
-        }
-        return up[u][0];
-    };
+    vi dist(n+1), cnt(n+1, 1);
     for (int i = 1; i <= m; i++) {
         cin >> u >> v;
-        cout << lca(u, v) << endl;
+        adj[u].pb(v);
+        adj[v].pb(u);
     }
-
+    dist[0] = -1;
+    auto dfs = [&](int u, int p, auto &&dfs) -> int {
+        dist[u] = dist[p]+1;
+        for (auto it: adj[u]) {
+            if (it == p) continue;
+            cnt[u] += dfs(it, u, dfs);
+        }
+        return cnt[u];
+    };
+    dfs(1, 0, dfs);
+    debug(dist, cnt);
+    vi ans(n+1);
+    auto reroot = [&](int u, int p, int d, auto &&reroot) -> void {
+        ans[u] = d;
+        for (auto it: adj[u]) {
+            if (it == p) continue;
+            reroot(it, u, d - 2 * cnt[it] + n, reroot);
+        }
+    };
+    int x = accumulate(all1(dist), 0ll);
+    reroot(1, 0, x, reroot);
+    for (int i = 1; i <= n; i++) {
+        cout << ans[i] << " ";
+    }
+    cout << endl;
 }
 
 signed main() {

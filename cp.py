@@ -37,7 +37,7 @@ SOLVED_DIR = ROOT / "solved"
 USER_AGENT = "Mozilla/5.0 (X11; Linux x86_64) cp-cli/1.0"
 DEFAULT_TTL_DAYS = 7
 CONFIG_PATH = CACHE_DIR / "config.json"
-HISTORY_PATH = CACHE_DIR / "history.jsonl"
+HISTORY_PATH = ROOT / "history.jsonl"
 PLAN_PATH = ROOT / "cp_weekly_plan.md"
 PLAN_HINTS_PATH = CACHE_DIR / "plan_hints.json"
 CPALGO_TARBALL_URL = "https://codeload.github.com/cp-algorithms/cp-algorithms/tar.gz/refs/heads/main"
@@ -2463,14 +2463,14 @@ def _cmd_stress(args: argparse.Namespace) -> int:
 
 
 def _append_history(entry: dict) -> None:
-    """Append a problem-solve log record to .cp_cache/history.jsonl."""
+    """Append a problem-solve log record to history.jsonl."""
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     with HISTORY_PATH.open("a", encoding="utf-8") as fh:
         fh.write(json.dumps(entry) + "\n")
 
 
 def _load_history() -> list[dict]:
-    """Load training history records from .cp_cache/history.jsonl."""
+    """Load training history records from history.jsonl."""
     if not HISTORY_PATH.exists():
         return []
     items: list[dict] = []
