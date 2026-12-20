@@ -76,8 +76,8 @@
   - [x] [Copil Copac Draws Trees](https://codeforces.com/problemset/problem/1830/A) *(CF 1400)*
   - [x] [Edgy Trees](https://codeforces.com/problemset/problem/1139/C) *(CF 1500)*
 - **Sat:**
-  - [ ] [Round Dance](https://codeforces.com/problemset/problem/1833/E) *(CF 1600)*
-  - [ ] [Distinct Colors](https://cses.fi/problemset/task/1139) *(CSES)*
+  - [x] [Round Dance](https://codeforces.com/problemset/problem/1833/E) *(CF 1600)*
+  - [x] [Distinct Colors](https://cses.fi/problemset/task/1139) *(CSES)*
 - **Sun:** Run `cp.py review`; if any graph/tree transition felt shaky, drill 1–2 starred problems via `cp.py pick --source usaco --category gold,dsu,tree --difficulty starred` or [cp_algorithms.md](cp_algorithms.md).
 
 ---

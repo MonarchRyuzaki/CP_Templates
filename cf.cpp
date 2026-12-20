@@ -189,66 +189,54 @@ int ex[210][210];
 // DP
 // Graph (BFS, DFS, Shortest Path - Dijsktra, DisjointSet, LCA, Diameter, Rerooting)
 
-class DisjointSet {
-    vector<int> parent, size;
-    int n;
-public:
-    DisjointSet(int n) {
-        parent.resize(n + 1); size.resize(n + 1);
-        for (int i = 0; i <= n; i++) {
-            parent[i] = i;
-            size[i] = 1;
-        }
-        this->n = n;
-    }
-    int getLeader(int node) {
-        if (node == parent[node]) return node;
-        return parent[node] = getLeader(parent[node]);
-    }
-    void merge(int u, int v) {
-        int ult_u = getLeader(u), ult_v = getLeader(v);
-        if (ult_u == ult_v) return;
-        if (size[ult_v] < size[ult_u]) {
-            parent[ult_v] = ult_u;
-            size[ult_u] += size[ult_v];
-        } else {
-            parent[ult_u] = ult_v;
-            size[ult_v] += size[ult_u];
-        }
-    }
-    int getNumberOfComponents() {
-        int count = 0;
-        for (int i = 1; i <= n; i++) {
-            count += (parent[i] == i);
-        }
-        return count;
-    }
-    int getCnt(int u) {
-        return size[getLeader(u)];
-    }
-};
-
 void solve() {
-    cin >> n >> k;
-    int m = n-1;
-    DisjointSet ds(n+1);
-    for (int i = 1; i <= m; i++) {
-        cin >> u >> v >> w;
-        if (w == 0) {
-            ds.merge(u, v);
-        }
-    }
-    int ans = expo(n, k, MOD);
-    set<int> st;
+    cin >> n;
+    vector<set<int>> adj(n+1);
+    vi vis(n+1);
     for (int i = 1; i <= n; i++) {
-        int l = ds.getLeader(i);
-        if (st.find(l) == st.end()) {
-            int c = ds.getCnt(l);
-            ans = mod_sub(ans, expo(c, k, MOD), MOD);
-            st.insert(l);
+        cin >> u;
+        adj[i].insert(u);
+        adj[u].insert(i);
+    }
+    debug(adj);
+    int x = 0, y = 0;
+    auto dfs = [&](int u, int p, auto &&dfs) -> bool {
+        vis[u] = 1;
+        bool isCycle = false;
+        for (auto it: adj[u]) {
+            if (it == p) continue;
+            if (it != p && vis[it]) return true;
+            isCycle |= dfs(it, u, dfs);
+        }
+        return isCycle;
+    };
+    auto lenTwo=  [&](int u) -> bool {
+        debug(u, v);
+        vis[u] = 1;
+        debug(adj[u]);
+        if (adj[u].size() != 1) return false;
+        int v = *adj[u].begin();
+        if (adj[v].size() != 1) return false;
+        vis[v] = 1;
+        debug(u, v);
+        if (*adj[v].begin() == u) return true;
+        return false;
+    };
+    for (int i = 1; i <= n; i++) {
+        if (vis[i]) continue;
+        if (dfs(i, 0, dfs) && !lenTwo(i)) {
+            x++;
+        } else {
+            y++;
         }
     }
-    cout << ans << endl;
+    if (x == 0) {
+        cout << 1 << " " << y << endl;
+    } else if (y == 0) {
+        cout << x << " " << x << endl;
+    } else {
+        cout << x+1 << " " << x+y << endl;
+    }
 }
 
 signed main() {
@@ -265,7 +253,7 @@ signed main() {
     cout << fixed << setprecision(15);
     // pre();
     int t = 1;
-    // cin >> t;
+    cin >> t;
     while (t--) {
         solve();
     }
