@@ -86,7 +86,7 @@
 > **Repo Templates:** [BinaryTrie.cpp](BinaryTrie.cpp), [SegmentTree.cpp](SegmentTree.cpp), [nCr.cpp](nCr.cpp), [SCC.cpp](SCC.cpp), [RollingHash.cpp](RollingHash.cpp)
 
 - **Mon:**
-  - [ ] [Iva & Pav](https://codeforces.com/problemset/problem/1878/E) *(CF 1400)*
+  - [x] [Iva & Pav](https://codeforces.com/problemset/problem/1878/E) *(CF 1400)*
   - [x] [Maximum Xor Subarray](https://cses.fi/problemset/task/1655) *(CSES)*
 - **Tue:**
   - [ ] [Factorials and Powers of Two](https://codeforces.com/problemset/problem/1646/C) *(CF 1500)*
