@@ -93,7 +93,7 @@
   - [ ] [Elevator Rides](https://cses.fi/problemset/task/1653) *(CSES)*
 - **Wed:**
   - [x] [Dynamic Range Minimum Queries](https://cses.fi/problemset/task/1649) *(CSES)*
-  - [ ] [Salary Queries](https://cses.fi/problemset/task/1144) *(CSES)*
+  - [x] [Salary Queries](https://cses.fi/problemset/task/1144) *(CSES)*
 - **Thu:**
   - [ ] [Row GCD](https://codeforces.com/problemset/problem/1458/A) *(CF 1600)*
   - [ ] [Partitioning the Array](https://codeforces.com/problemset/problem/1920/C) *(CF 1600)*
@@ -185,9 +185,12 @@
   - [ ] [Longest Continuous Subarray With Absolute Diff Less Than or Equal to Limit](https://leetcode.com/problems/longest-continuous-subarray-with-absolute-diff-less-than-or-equal-to-limit/) *(LeetCode 1438, Medium)*
 
 ### 8. Segment Tree, Fenwick Tree (BIT) & Coordinate Compression
+- **Learning ST *(extra)*:**
+  - [x] [Static Range Sum Queries](https://cses.fi/problemset/task/1646) *(CSES — prefix sums warm-up)*
+  - [x] [Dynamic Range Sum Queries](https://cses.fi/problemset/task/1648) *(CSES — first Segment Tree)*
 - **Base:** [Dynamic Range Minimum Queries](https://cses.fi/problemset/task/1649) *(CSES)* & [Salary Queries](https://cses.fi/problemset/task/1144) *(CSES)*
 - **Builds on it:**
-  - [ ] [Hotel Queries](https://cses.fi/problemset/task/1143) *(CSES)*
+  - [x] [Hotel Queries](https://cses.fi/problemset/task/1143) *(CSES)*
   - [ ] [Subarray Sum Queries](https://cses.fi/problemset/task/1190) *(CSES)*
   - [ ] [Range Updates and Sums](https://cses.fi/problemset/task/1735) *(CSES)*
   - [ ] [Count of Smaller Numbers After Self](https://leetcode.com/problems/count-of-smaller-numbers-after-self/) *(LeetCode 315, Hard)*

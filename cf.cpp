@@ -9,6 +9,7 @@ typedef tree<pair<int, int>, null_type, less<pair<int, int>>, rb_tree_tag, tree_
 #define MOD 1000000007
 // #define MOD 998244353
 #define INF LLONG_MAX
+#define NINF LLONG_MIN
 #define int long long
 #define endl '\n'
 #define pb push_back
@@ -29,7 +30,8 @@ typedef tree<pair<int, int>, null_type, less<pair<int, int>>, rb_tree_tag, tree_
 #define vpii vector<pii>
 template <size_t K>
 using ai = array<int, K>;
-template <typename T> using minpq = priority_queue<T, vector<T>, greater<T>>;
+template <typename T>
+using minpq = priority_queue<T, vector<T>, greater<T>>;
 #define vd vector<double>
 #define vvd vector<vector<double>>
 #define ff first
@@ -188,41 +190,93 @@ int ex[210][210];
 // Greedy
 // DP
 // Graph (BFS, DFS, Shortest Path - Dijsktra, DisjointSet, LCA, Diameter, Rerooting)
+// Bitmask DP
+// Segment Tree
+
+template <typename Merge>
+class SegmentTree {
+    int n;
+    vector<int> val;
+    int identity;
+    Merge merge;
+
+    static int left(int idx) { return 2 * idx; }
+    static int right(int idx) { return 2 * idx + 1; }
+
+    void pull(int idx) {
+        val[idx] = merge(val[left(idx)], val[right(idx)]);
+    }
+
+    void build(int idx, int low, int high, const vector<int> &a) {
+        if (low == high) {
+            val[idx] = a[low];
+            return;
+        }
+        int mid = midpoint(low, high);
+        build(left(idx), low, mid, a);
+        build(right(idx), mid + 1, high, a);
+        pull(idx);
+    }
+
+    void update(int idx, int low, int high, int pos, int newVal) {
+        if (low == high) {
+            val[idx] = newVal;
+            return;
+        }
+        int mid = midpoint(low, high);
+        if (pos <= mid) update(left(idx), low, mid, pos, newVal);
+        else
+            update(right(idx), mid + 1, high, pos, newVal);
+        pull(idx);
+    }
+
+    int query(int idx, int low, int high, int ql, int qr) const {
+        if (qr < low || ql > high) return identity;
+        if (ql <= low && high <= qr) return val[idx];
+        int mid = midpoint(low, high);
+        return merge(query(left(idx), low, mid, ql, qr),
+                     query(right(idx), mid + 1, high, ql, qr));
+    }
+
+    int findFirst(int idx, int low, int high, int x) {
+        if (val[idx] < x) return 0;
+        if (low == high) return low;
+        int mid = midpoint(low, high);
+        int leftResult = findFirst(left(idx), low, mid, x);
+        if (leftResult != 0) return leftResult;
+        int rightResult = findFirst(right(idx), mid+1, high, x);
+        return rightResult;
+    }
+
+  public:
+    // a is 1-indexed: a[1..n]
+    SegmentTree(int n, const vector<int> &a, int identity, Merge merge)
+        : n(n), val(4 * n + 4, identity), identity(identity), merge(move(merge)) {
+        build(1, 1, n, a);
+    }
+
+    void update(int pos, int newVal) { update(1, 1, n, pos, newVal); }
+    int query(int ql, int qr) const { return query(1, 1, n, ql, qr); }
+    int findFirst(int x) { return findFirst(1, 1, n, x); }
+};
 
 void solve() {
-    cin >> n;
-    vi a(n+1);
+    cin >> n >> q;
+    vi a(n + 1);
     for (int i = 1; i <= n; i++) {
         cin >> a[i];
     }
-    auto doAnd = [&](int l, int r) -> int {
-        int ans = a[l];
-        for (int i = l; i <= r; i++) {
-            ans &= a[i];
+    SegmentTree st(n, a, NINF, [](int a, int b) { return max(a, b); });
+    for (int i = 1; i <= q; i++) {
+        cin >> x;
+        int idx = st.findFirst(x);
+        cout << idx << " ";
+        if (idx == 0) {
+            continue;
         }
-        debug(l, r, ans);
-        return ans;
-    };
-    auto f = [&](int l, int k) -> int {
-        int low = l, high = n, ans = -1;
-        while (low <= high) {
-            int mid = midpoint(low, high);
-            debug(l, k, low, high, mid);
-            if (doAnd(l, mid) >= k) {
-                ans = mid;
-                low = mid + 1;
-            } else {
-                high = mid - 1;
-            }
-        }
-        return ans;
-    };
-    cin >> q;
-    while (q--) {
-        cin >> l >> k;
-        cout << f(l, k) << " ";
+        a[idx] -= x;
+        st.update(idx, a[idx]);
     }
-    cout << endl;
 }
 
 signed main() {
@@ -239,7 +293,7 @@ signed main() {
     cout << fixed << setprecision(15);
     // pre();
     int t = 1;
-    cin >> t;
+    // cin >> t;
     while (t--) {
         solve();
     }
