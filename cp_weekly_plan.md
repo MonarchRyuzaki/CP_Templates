@@ -83,16 +83,16 @@
 ---
 
 ## Week 4: Bitmasks, Math & Range Queries *(Pushing Beyond 1500)*
-> **Repo Templates:** [BinaryTrie.cpp](BinaryTrie.cpp), [nCr.cpp](nCr.cpp), [SCC.cpp](SCC.cpp), [RollingHash.cpp](RollingHash.cpp)
+> **Repo Templates:** [BinaryTrie.cpp](BinaryTrie.cpp), [SegmentTree.cpp](SegmentTree.cpp), [nCr.cpp](nCr.cpp), [SCC.cpp](SCC.cpp), [RollingHash.cpp](RollingHash.cpp)
 
 - **Mon:**
   - [ ] [Iva & Pav](https://codeforces.com/problemset/problem/1878/E) *(CF 1400)*
-  - [ ] [Maximum Xor Subarray](https://cses.fi/problemset/task/1655) *(CSES)*
+  - [x] [Maximum Xor Subarray](https://cses.fi/problemset/task/1655) *(CSES)*
 - **Tue:**
   - [ ] [Factorials and Powers of Two](https://codeforces.com/problemset/problem/1646/C) *(CF 1500)*
   - [ ] [Elevator Rides](https://cses.fi/problemset/task/1653) *(CSES)*
 - **Wed:**
-  - [ ] [Dynamic Range Minimum Queries](https://cses.fi/problemset/task/1649) *(CSES)*
+  - [x] [Dynamic Range Minimum Queries](https://cses.fi/problemset/task/1649) *(CSES)*
   - [ ] [Salary Queries](https://cses.fi/problemset/task/1144) *(CSES)*
 - **Thu:**
   - [ ] [Row GCD](https://codeforces.com/problemset/problem/1458/A) *(CF 1600)*

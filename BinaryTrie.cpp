@@ -1,123 +1,74 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-class Node {
-private:
-    Node* children[2];
-    int endsHereCount;
-public:
-    Node() {
-        endsHereCount = 0;
-        children[0] = children[1] = nullptr;
-    }
-    bool hasChild(int i) {
-        return children[i] != nullptr;
-    }
-    void createChild(int i) {
-        children[i] = new Node();
-    }
-    Node* getChild(int i) {
-        return children[i];
-    }
-    void incrementEnd() {
-        endsHereCount++;
-    }
-    void decrementEnd() {
-        if (endsHereCount > 0) endsHereCount--;
-    }
-    bool isEnd() {
-        return endsHereCount > 0;
-    }
-    bool canErase() {
-        return !children[0] && !children[1] && endsHereCount == 0;
-    }
-    void eraseChild(int i) {
-        delete children[i];
-        children[i] = nullptr;
-    }
-};
+// Flat vector-based Binary Trie (no new/delete, supports [0, 2^BITS - 1])
+// Usage: BinaryTrie bt;       // default 31 bits (up to 2^31 - 1, covers 1e9)
+//        BinaryTrie bt(60);   // for long long values up to 2^60 - 1
+class BinaryTrie {
+    int BITS;
+    vector<array<int, 2>> ch;
+    vector<int> cnt;
 
-class Trie {
-private:
-    Node* root;
-
-    bool eraseRec(int num, int bitIndex, Node* node) {
-        if (bitIndex < 0) {
-            node->decrementEnd();
-            return node->canErase();
-        }
-        int bit = (num >> bitIndex) & 1;
-        if (node->hasChild(bit)) {
-            bool canEraseChild = eraseRec(num, bitIndex - 1, node->getChild(bit));
-            if (canEraseChild) {
-                node->eraseChild(bit);
-            }
-        }
-        return node->canErase();
+    int newNode() {
+        ch.push_back({-1, -1});
+        cnt.push_back(0);
+        return (int)ch.size() - 1;
     }
 
 public:
-    Trie() {
-        root = new Node();
+    BinaryTrie(int bits = 31) : BITS(bits) {
+        newNode(); // root = 0
     }
 
-    void insert(int num) {
-        Node* curr = root;
-        for (int i = 31; i >= 0; --i) {
-            int bit = (num >> i) & 1;
-            if (!curr->hasChild(bit)) {
-                curr->createChild(bit);
+    void insert(long long x) {
+        int curr = 0;
+        cnt[0]++;
+        for (int i = BITS - 1; i >= 0; --i) {
+            int bit = (x >> i) & 1;
+            if (ch[curr][bit] == -1) {
+                int nxt = newNode();
+                ch[curr][bit] = nxt;
             }
-            curr = curr->getChild(bit);
+            curr = ch[curr][bit];
+            cnt[curr]++;
         }
-        curr->incrementEnd();
     }
 
-    bool search(int num) {
-        Node* curr = root;
-        for (int i = 31; i >= 0; --i) {
-            int bit = (num >> i) & 1;
-            if (!curr->hasChild(bit)) {
-                return false;
-            }
-            curr = curr->getChild(bit);
+    bool search(long long x) const {
+        int curr = 0;
+        for (int i = BITS - 1; i >= 0; --i) {
+            int bit = (x >> i) & 1;
+            int nxt = ch[curr][bit];
+            if (nxt == -1 || cnt[nxt] == 0) return false;
+            curr = nxt;
         }
-        return curr->isEnd();
+        return cnt[curr] > 0;
     }
 
-    void erase(int num) {
-        if (!search(num)) return;
-        eraseRec(num, 31, root);
-    }
-
-    bool startsWith(int num, int bitLength) {
-        Node* curr = root;
-        for (int i = 31; i >= 32 - bitLength; --i) {
-            int bit = (num >> i) & 1;
-            if (!curr->hasChild(bit)) {
-                return false;
-            }
-            curr = curr->getChild(bit);
+    void erase(long long x) {
+        if (!search(x)) return;
+        int curr = 0;
+        cnt[0]--;
+        for (int i = BITS - 1; i >= 0; --i) {
+            curr = ch[curr][(x >> i) & 1];
+            cnt[curr]--;
         }
-        return true;
     }
 
-    int getXOR(int val) {
-        int xr = 0;
-        Node* curr = root;
-        for (int i = 31; i >= 0; --i) {
-            int bit = (val >> i) & 1;
-            if (curr->hasChild(1 - bit)) {
-                xr |= (1 << i);
-                curr = curr->getChild(1 - bit);
+    long long maxXor(long long x) const {
+        if (cnt[0] == 0) return 0;
+        long long res = 0;
+        int curr = 0;
+        for (int i = BITS - 1; i >= 0; --i) {
+            int bit = (x >> i) & 1;
+            int want = bit ^ 1;
+            if (ch[curr][want] != -1 && cnt[ch[curr][want]] > 0) {
+                res |= (1LL << i);
+                curr = ch[curr][want];
             } else {
-                curr = curr->getChild(bit);
+                curr = ch[curr][bit];
             }
         }
-        return xr;
-    }
-
-    ~Trie() {
-        delete root;
+        return res;
     }
 };

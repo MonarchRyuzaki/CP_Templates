@@ -191,52 +191,38 @@ int ex[210][210];
 
 void solve() {
     cin >> n;
-    vector<set<int>> adj(n+1);
-    vi vis(n+1);
+    vi a(n+1);
     for (int i = 1; i <= n; i++) {
-        cin >> u;
-        adj[i].insert(u);
-        adj[u].insert(i);
+        cin >> a[i];
     }
-    debug(adj);
-    int x = 0, y = 0;
-    auto dfs = [&](int u, int p, auto &&dfs) -> bool {
-        vis[u] = 1;
-        bool isCycle = false;
-        for (auto it: adj[u]) {
-            if (it == p) continue;
-            if (it != p && vis[it]) return true;
-            isCycle |= dfs(it, u, dfs);
+    auto doAnd = [&](int l, int r) -> int {
+        int ans = a[l];
+        for (int i = l; i <= r; i++) {
+            ans &= a[i];
         }
-        return isCycle;
+        debug(l, r, ans);
+        return ans;
     };
-    auto lenTwo=  [&](int u) -> bool {
-        debug(u, v);
-        vis[u] = 1;
-        debug(adj[u]);
-        if (adj[u].size() != 1) return false;
-        int v = *adj[u].begin();
-        if (adj[v].size() != 1) return false;
-        vis[v] = 1;
-        debug(u, v);
-        if (*adj[v].begin() == u) return true;
-        return false;
-    };
-    for (int i = 1; i <= n; i++) {
-        if (vis[i]) continue;
-        if (dfs(i, 0, dfs) && !lenTwo(i)) {
-            x++;
-        } else {
-            y++;
+    auto f = [&](int l, int k) -> int {
+        int low = l, high = n, ans = -1;
+        while (low <= high) {
+            int mid = midpoint(low, high);
+            debug(l, k, low, high, mid);
+            if (doAnd(l, mid) >= k) {
+                ans = mid;
+                low = mid + 1;
+            } else {
+                high = mid - 1;
+            }
         }
+        return ans;
+    };
+    cin >> q;
+    while (q--) {
+        cin >> l >> k;
+        cout << f(l, k) << " ";
     }
-    if (x == 0) {
-        cout << 1 << " " << y << endl;
-    } else if (y == 0) {
-        cout << x << " " << x << endl;
-    } else {
-        cout << x+1 << " " << x+y << endl;
-    }
+    cout << endl;
 }
 
 signed main() {
