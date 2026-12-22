@@ -89,7 +89,7 @@
   - [x] [Iva & Pav](https://codeforces.com/problemset/problem/1878/E) *(CF 1400)*
   - [x] [Maximum Xor Subarray](https://cses.fi/problemset/task/1655) *(CSES)*
 - **Tue:**
-  - [ ] [Factorials and Powers of Two](https://codeforces.com/problemset/problem/1646/C) *(CF 1500)*
+  - [x] [Factorials and Powers of Two](https://codeforces.com/problemset/problem/1646/C) *(CF 1500)*
   - [x] [Elevator Rides](https://cses.fi/problemset/task/1653) *(CSES)*
 - **Wed:**
   - [x] [Dynamic Range Minimum Queries](https://cses.fi/problemset/task/1649) *(CSES)*

@@ -26,7 +26,7 @@ typedef tree<pair<int, int>, null_type, less<pair<int, int>>, rb_tree_tag, tree_
 #define vvi vector<vector<int>>
 #define vvvi vector<vector<vector<int>>>
 #define vvpii vector<vector<pii>>
-#define set_bits __builtin_popcountll
+#define cnt_bits __builtin_popcountll
 #define vpii vector<pii>
 template <size_t K>
 using ai = array<int, K>;
@@ -195,42 +195,28 @@ int ex[210][210];
 
 void solve() {
     cin >> n;
-    vi a(n+1);
-    vvi bit(n+1, vi(32, 0));
-    for (int i = 1; i <= n; i++) {
-        cin >> a[i];
-        for (int j = 0; j <= 30; j++) {
-            bit[i][j] = bit[i-1][j] + get_bit(a[i], j);
-        }
+    vi a;
+    int f = 4, v1 = 6;
+    while (v1 <= n) {
+        a.pb(v1);
+        v1 *= f;
+        f++;
     }
-    auto doAnd = [&](int l, int r) -> int {
-        int ans = 0;
-        for (int i = 0; i <= 30; i++) {
-            int b = bit[r][i] - bit[l-1][i];
-            if (b == r-l+1) ans = set_bit(ans, i);
-        }
-        return ans;
-    };
-    auto f = [&](int l, int k) -> int {
-        int low = l, high = n, ans = -1;
-        while (low <= high) {
-            int mid = midpoint(low, high);
-            debug(l, k, low, high, mid);
-            if (doAnd(l, mid) >= k) {
-                ans = mid;
-                low = mid + 1;
-            } else {
-                high = mid - 1;
+    int m = a.size();
+    int subsetSize = 1 << m;
+    int ans = cnt_bits(n);
+    for (int i = 0; i<subsetSize; i++) {
+        int fact = 0;
+        for (int j = 0; j < m; j++) {
+            if (get_bit(i, j) == 1) {
+                fact += a[j];
             }
         }
-        return ans;
-    };
-    cin >> q;
-    while (q--) {
-        cin >> l >> k;
-        cout << f(l, k) << " ";
+        if (n - fact >= 0) {
+            ans = min<long long>(ans, cnt_bits(i) + cnt_bits(n - fact));
+        } 
     }
-    cout << endl;
+    cout << ans << endl;
 }
 
 signed main() {
