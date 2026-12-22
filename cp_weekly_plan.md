@@ -90,7 +90,7 @@
   - [x] [Maximum Xor Subarray](https://cses.fi/problemset/task/1655) *(CSES)*
 - **Tue:**
   - [ ] [Factorials and Powers of Two](https://codeforces.com/problemset/problem/1646/C) *(CF 1500)*
-  - [ ] [Elevator Rides](https://cses.fi/problemset/task/1653) *(CSES)*
+  - [x] [Elevator Rides](https://cses.fi/problemset/task/1653) *(CSES)*
 - **Wed:**
   - [x] [Dynamic Range Minimum Queries](https://cses.fi/problemset/task/1649) *(CSES)*
   - [x] [Salary Queries](https://cses.fi/problemset/task/1144) *(CSES)*
@@ -124,6 +124,9 @@
   - [ ] [Coin Change II](https://leetcode.com/problems/coin-change-ii/) *(LeetCode 518, Medium)*
 
 ### 2. Range-Accelerated, Interval & Bitmask DP
+- **Learning Bitmask DP *(extra)*:**
+  - [x] [Hamiltonian Flights](https://cses.fi/problemset/task/1690) *(CSES — `dp[mask][last]` path counting)*
+  - [x] [Traveling Salesman among Aerial Cities](https://atcoder.jp/contests/abc180/tasks/abc180_e) *(AtCoder ABC180 E — `dp[mask][last]` min-cost TSP)*
 - **Base:** [Increasing Subsequence](https://cses.fi/problemset/task/1145) *(CSES)*, [Removal Game](https://cses.fi/problemset/task/1097) *(CSES)*, [Elevator Rides](https://cses.fi/problemset/task/1653) *(CSES)*
 - **Builds on it:**
   - [ ] [Increasing Subsequence II](https://cses.fi/problemset/task/1748) *(CSES)*
@@ -132,7 +135,7 @@
   - [ ] [Flowers](https://atcoder.jp/contests/dp/tasks/dp_q) *(AtCoder EDPC)*
   - [ ] [Slimes](https://atcoder.jp/contests/dp/tasks/dp_n) *(AtCoder EDPC)*
   - [ ] [Maximum Sum of Products](https://codeforces.com/problemset/problem/1519/D) *(CF Edu 1600)*
-  - [ ] [Matching](https://atcoder.jp/contests/dp/tasks/dp_o) *(AtCoder EDPC — $O(N \cdot 2^N)$ bitmask DP)*
+  - [x] [Matching](https://atcoder.jp/contests/dp/tasks/dp_o) *(AtCoder EDPC — $O(N \cdot 2^N)$ bitmask DP)*
   - [ ] [Counting Tilings](https://cses.fi/problemset/task/2181) *(CSES)*
 
 ### 3. State-Space BFS & Layered Dijkstra
