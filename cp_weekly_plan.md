@@ -108,7 +108,7 @@
   - [ ] [Parsa's Humongous Tree](https://codeforces.com/problemset/problem/1528/A) *(CF 1600)*
 - **Sat:**
   - [ ] [Counting Numbers](https://cses.fi/problemset/task/2220) *(CSES)*
-  - [ ] [Planets and Kingdoms](https://cses.fi/problemset/task/1683) *(CSES)*
+  - [x] [Planets and Kingdoms](https://cses.fi/problemset/task/1683) *(CSES)*
 - **Sun:**
   - [ ] [Giant Pizza](https://cses.fi/problemset/task/1684) *(CSES)*
   - [ ] Weekly retrospective via `cp.py review --all` + pick next focus from [usaco_guide.md](usaco_guide.md) or [cp_algorithms.md](cp_algorithms.md).
@@ -135,7 +135,7 @@
   - [x] [Traveling Salesman among Aerial Cities](https://atcoder.jp/contests/abc180/tasks/abc180_e) *(AtCoder ABC180 E — `dp[mask][last]` min-cost TSP)*
 - **Base:** [Increasing Subsequence](https://cses.fi/problemset/task/1145) *(CSES)*, [Removal Game](https://cses.fi/problemset/task/1097) *(CSES)*, [Elevator Rides](https://cses.fi/problemset/task/1653) *(CSES)*
 - **Builds on it:**
-  - [ ] [Increasing Subsequence II](https://cses.fi/problemset/task/1748) *(CSES)*
+  - [x] [Increasing Subsequence II](https://cses.fi/problemset/task/1748) *(CSES)*
   - [ ] [Smooth Subsequence](https://atcoder.jp/contests/abc339/tasks/abc339_e) *(AtCoder ABC339 E, diff 1109)*
   - [ ] [Longest Increasing Subsequence II](https://leetcode.com/problems/longest-increasing-subsequence-ii/) *(LeetCode 2407, Hard)*
   - [ ] [Flowers](https://atcoder.jp/contests/dp/tasks/dp_q) *(AtCoder EDPC)*
@@ -160,7 +160,7 @@
 ### 4. Tree DP, Rerooting & Binary Lifting
 - **Base:** [Tree Distances II](https://cses.fi/problemset/task/1133) *(CSES)* & [Company Queries II](https://cses.fi/problemset/task/1688) *(CSES)*
 - **Builds on it:**
-  - [ ] [Independent Set](https://atcoder.jp/contests/dp/tasks/dp_p) *(AtCoder EDPC)*
+  - [x] [Independent Set](https://atcoder.jp/contests/dp/tasks/dp_p) *(AtCoder EDPC)*
   - [ ] [Subtree](https://atcoder.jp/contests/dp/tasks/dp_v) *(AtCoder EDPC)*
   - [ ] [Maximize the Root](https://codeforces.com/problemset/problem/1997/D) *(CF Edu 1500)*
   - [ ] [Tree Jumps](https://codeforces.com/problemset/problem/2070/D) *(CF Edu 1600)*
