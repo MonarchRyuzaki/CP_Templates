@@ -84,6 +84,12 @@
 
 ## Week 4: Bitmasks, Math & Range Queries *(Pushing Beyond 1500)*
 > **Repo Templates:** [BinaryTrie.cpp](BinaryTrie.cpp), [SegmentTree.cpp](SegmentTree.cpp), [nCr.cpp](nCr.cpp), [SCC.cpp](SCC.cpp), [RollingHash.cpp](RollingHash.cpp)
+>
+> **Office Queue (2026-12-23 — AtCoder/CSES, no spoilers):**
+> 1. [Independent Set](https://atcoder.jp/contests/dp/tasks/dp_p) *(AtCoder EDPC — Ladder 4)*
+> 2. [Increasing Subsequence II](https://cses.fi/problemset/task/1748) *(CSES — Ladder 2)*
+> 3. [Planets and Kingdoms](https://cses.fi/problemset/task/1683) *(CSES — Week 4 Sat; use `SCC.cpp` as a black box if preferred)*
+> *(Do a CSES one last and drop the `CP-LOG` block in its submission comment for syncing.)*
 
 - **Mon:**
   - [x] [Iva & Pav](https://codeforces.com/problemset/problem/1878/E) *(CF 1400)*
