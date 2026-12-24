@@ -193,35 +193,31 @@ int lim = 2e5;
 // Segment Tree (Coordinate compression + using the values as index and getting sum/max as query)
  
 void solve() {
-    cin >> l >> r;
-    int dp[20][2][20][2]; // curr, flag, cnt, started == 0 means started with 0
-    auto f = [&](int curr, int flag, int prev, int started, string &up, auto &&f) -> int {
-        if (curr == len(up)) {
-            return 1;
-        } 
-        if (dp[curr][flag][prev][started] != -1) {
-            return dp[curr][flag][prev][started];
+    cin >> n;
+    vpii seg(n+1);
+    vvi adj(n+1);
+    vvi dp(n+1, vi(2, 0));
+    for (int i = 1; i <= n; i++) {
+        cin >> seg[i].ff >> seg[i].ss;
+    }
+    int m = n-1;
+    for (int i = 1; i <= m; i++) {
+        cin >> u >> v;
+        adj[u].pb(v);
+        adj[v].pb(u);
+    }
+    auto dfs = [&](int u, int p, auto &&dfs) -> void {
+        bool ok = false;
+        for (auto it: adj[u]) {
+            if (it == p) continue;
+            ok = true;
+            dfs(it, u, dfs);
+            dp[u][0] += max(dp[it][0] + abs(seg[u].ff - seg[it].ff), dp[it][1] + abs(seg[u].ff - seg[it].ss));
+            dp[u][1] += max(dp[it][0] + abs(seg[u].ss - seg[it].ff), dp[it][1] + abs(seg[u].ss - seg[it].ss));
         }
-        int lim = (flag) ? 9 : (up[curr] - '0');
-        int ans = 0;
-        for (int d = 0; d <= lim; d++) {
-            if (started == 1 && d != prev) {
-                ans += f(curr+1, flag | (d < (up[curr] - '0')), d, started, up, f);
-            } else if (started == 0 && d == 0) {
-                ans += f(curr+1, flag | (d < (up[curr] - '0')), d, started, up, f);
-            } else if (started == 0 && d != prev) {
-                ans += f(curr+1, flag | (d < (up[curr] - '0')), d, 1, up, f);
-            }
-        }
-        return dp[curr][flag][prev][started]=ans;
     };
-    auto g = [&](int x) -> int {
-        if (x < 0) return 0;
-        string rx = to_string(x);
-        memset(dp, -1, sizeof(dp));
-        return f(0, 0, 0, 0, rx, f);
-    };
-    cout << g(r) - g(l-1) << endl;
+    dfs(1, 0, dfs);
+    cout << max(dp[1][0], dp[1][1]) << endl;
 }
 
 signed main() {
@@ -238,7 +234,7 @@ signed main() {
     cout << fixed << setprecision(15);
     // pre();
     int t = 1;
-    // cin >> t;
+    cin >> t;
     while (t--) {
         solve();
     }

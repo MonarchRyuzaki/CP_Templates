@@ -105,7 +105,7 @@
   - [ ] [Partitioning the Array](https://codeforces.com/problemset/problem/1920/C) *(CF 1600)*
 - **Fri:**
   - [ ] [Tracking Segments](https://codeforces.com/problemset/problem/1843/E) *(CF 1600)*
-  - [ ] [Parsa's Humongous Tree](https://codeforces.com/problemset/problem/1528/A) *(CF 1600)*
+  - [x] [Parsa's Humongous Tree](https://codeforces.com/problemset/problem/1528/A) *(CF 1600)*
 - **Sat:**
   - [x] [Counting Numbers](https://cses.fi/problemset/task/2220) *(CSES)*
   - [x] [Planets and Kingdoms](https://cses.fi/problemset/task/1683) *(CSES)*
