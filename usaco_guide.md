@@ -667,9 +667,9 @@
 - **[Digit DP](https://usaco.guide/gold/digit-dp)**
   - [ ] [Odometer](http://www.usaco.org/index.php?page=viewproblem2&cpid=435) *(USACO — Easy)*
   - [ ] [Maximum Product](https://codeforces.com/gym/100886/problem/G) *(CF — Easy)*
-  - [ ] [Digit Sum](https://www.spoj.com/problems/PR003004/) *(SPOJ — Easy ★)*
+  - [x] [Digit Sum](https://www.spoj.com/problems/PR003004/) *(SPOJ — Easy ★)*
   - [ ] [Magic Numbers](https://codeforces.com/contest/628/problem/D) *(CF — Medium)*
-  - [ ] [Counting Numbers](https://cses.fi/problemset/task/2220) *(CSES — Medium)*
+  - [x] [Counting Numbers](https://cses.fi/problemset/task/2220) *(CSES — Medium)*
   - [ ] [Piling Papers](http://usaco.org/index.php?page=viewproblem2&cpid=1307) *(USACO — Medium ★)*
   - [ ] [Count the Cows](http://usaco.org/index.php?page=viewproblem2&cpid=1115) *(USACO — Hard)*
 

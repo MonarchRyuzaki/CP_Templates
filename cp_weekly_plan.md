@@ -107,7 +107,7 @@
   - [ ] [Tracking Segments](https://codeforces.com/problemset/problem/1843/E) *(CF 1600)*
   - [ ] [Parsa's Humongous Tree](https://codeforces.com/problemset/problem/1528/A) *(CF 1600)*
 - **Sat:**
-  - [ ] [Counting Numbers](https://cses.fi/problemset/task/2220) *(CSES)*
+  - [x] [Counting Numbers](https://cses.fi/problemset/task/2220) *(CSES)*
   - [x] [Planets and Kingdoms](https://cses.fi/problemset/task/1683) *(CSES)*
 - **Sun:**
   - [ ] [Giant Pizza](https://cses.fi/problemset/task/1684) *(CSES)*
@@ -120,7 +120,9 @@
 > Use these alongside [usaco_guide.md](usaco_guide.md) (`--source usaco`) and [cp_algorithms.md](cp_algorithms.md) (`--source cpalgo`) whenever you master a base technique and want to see how AtCoder, CF Educational, USACO, and LeetCode extend it.
 
 ### 1. Knapsack & State-Space DP
-- **Base:** [Book Shop](https://cses.fi/problemset/task/1158) *(CSES)* & [Minimizing Coins](https://cses.fi/problemset/task/1634) *(CSES)*
+- **Base:**
+  - [x] [Book Shop](https://cses.fi/problemset/task/1158) *(CSES)*
+  - [x] [Minimizing Coins](https://cses.fi/problemset/task/1634) *(CSES)*
 - **Builds on it:**
   - [ ] [Knapsack 2](https://atcoder.jp/contests/dp/tasks/dp_e) *(AtCoder EDPC)*
   - [ ] [Flip and Adjust](https://atcoder.jp/contests/abc271/tasks/abc271_d) *(AtCoder ABC271 D, diff 886)*
@@ -133,7 +135,10 @@
 - **Learning Bitmask DP *(extra)*:**
   - [x] [Hamiltonian Flights](https://cses.fi/problemset/task/1690) *(CSES — `dp[mask][last]` path counting)*
   - [x] [Traveling Salesman among Aerial Cities](https://atcoder.jp/contests/abc180/tasks/abc180_e) *(AtCoder ABC180 E — `dp[mask][last]` min-cost TSP)*
-- **Base:** [Increasing Subsequence](https://cses.fi/problemset/task/1145) *(CSES)*, [Removal Game](https://cses.fi/problemset/task/1097) *(CSES)*, [Elevator Rides](https://cses.fi/problemset/task/1653) *(CSES)*
+- **Base:**
+  - [x] [Increasing Subsequence](https://cses.fi/problemset/task/1145) *(CSES)*
+  - [x] [Removal Game](https://cses.fi/problemset/task/1097) *(CSES)*
+  - [x] [Elevator Rides](https://cses.fi/problemset/task/1653) *(CSES)*
 - **Builds on it:**
   - [x] [Increasing Subsequence II](https://cses.fi/problemset/task/1748) *(CSES)*
   - [ ] [Smooth Subsequence](https://atcoder.jp/contests/abc339/tasks/abc339_e) *(AtCoder ABC339 E, diff 1109)*
@@ -145,7 +150,9 @@
   - [ ] [Counting Tilings](https://cses.fi/problemset/task/2181) *(CSES)*
 
 ### 3. State-Space BFS & Layered Dijkstra
-- **Base:** [Flight Discount](https://cses.fi/problemset/task/1195) *(CSES)* & [Multiply and Rotate](https://atcoder.jp/contests/abc235/tasks/abc235_d) *(ABC235 D)*
+- **Base:**
+  - [x] [Flight Discount](https://cses.fi/problemset/task/1195) *(CSES)*
+  - [x] [Multiply and Rotate](https://atcoder.jp/contests/abc235/tasks/abc235_d) *(ABC235 D)*
 - **Builds on it:**
   - [ ] [Crystal Switches](https://atcoder.jp/contests/abc277/tasks/abc277_e) *(AtCoder ABC277 E, diff 1183)*
   - [ ] [Shortest Path 3](https://atcoder.jp/contests/abc362/tasks/abc362_d) *(AtCoder ABC362 D, diff 634)*
@@ -158,7 +165,9 @@
   - [ ] [Shortest Path Visiting All Nodes](https://leetcode.com/problems/shortest-path-visiting-all-nodes/) *(LeetCode 847, Hard — `(node, mask)` BFS)*
 
 ### 4. Tree DP, Rerooting & Binary Lifting
-- **Base:** [Tree Distances II](https://cses.fi/problemset/task/1133) *(CSES)* & [Company Queries II](https://cses.fi/problemset/task/1688) *(CSES)*
+- **Base:**
+  - [x] [Tree Distances II](https://cses.fi/problemset/task/1133) *(CSES)*
+  - [x] [Company Queries II](https://cses.fi/problemset/task/1688) *(CSES)*
 - **Builds on it:**
   - [x] [Independent Set](https://atcoder.jp/contests/dp/tasks/dp_p) *(AtCoder EDPC)*
   - [ ] [Subtree](https://atcoder.jp/contests/dp/tasks/dp_v) *(AtCoder EDPC)*
@@ -166,7 +175,9 @@
   - [ ] [Tree Jumps](https://codeforces.com/problemset/problem/2070/D) *(CF Edu 1600)*
 
 ### 5. DSU, DAGs & Topological Ordering
-- **Base:** [Road Construction](https://cses.fi/problemset/task/1676) *(CSES)* & [Longest Flight Route](https://cses.fi/problemset/task/1680) *(CSES)*
+- **Base:**
+  - [x] [Road Construction](https://cses.fi/problemset/task/1676) *(CSES)*
+  - [x] [Longest Flight Route](https://cses.fi/problemset/task/1680) *(CSES)*
 - **Builds on it:**
   - [ ] [New Friends](https://atcoder.jp/contests/abc350/tasks/abc350_d) *(AtCoder ABC350 D, diff 773)*
   - [ ] [K-th Largest Connected Components](https://atcoder.jp/contests/abc372/tasks/abc372_e) *(AtCoder ABC372 E, diff 1042)*
@@ -175,7 +186,9 @@
   - [ ] [Number of Ways to Arrive at Destination](https://leetcode.com/problems/number-of-ways-to-arrive-at-destination/) *(LeetCode 1976, Medium)*
 
 ### 6. Binary Search + Prefix / Difference / Contribution Tricks
-- **Base:** [Factory Machines](https://cses.fi/problemset/task/1620) *(CSES)* & [Subarray Sums II](https://cses.fi/problemset/task/1661) *(CSES)*
+- **Base:**
+  - [x] [Factory Machines](https://cses.fi/problemset/task/1620) *(CSES)*
+  - [x] [Subarray Sums II](https://cses.fi/problemset/task/1661) *(CSES)*
 - **Builds on it:**
   - [ ] [Limited Repainting](https://codeforces.com/problemset/problem/2070/C) *(CF Edu 1500)*
   - [ ] [Increase Subarray Sums](https://codeforces.com/problemset/problem/1644/C) *(CF Edu 1400)*
@@ -184,7 +197,9 @@
   - [ ] [Sum of XOR Functions](https://codeforces.com/problemset/problem/1879/D) *(CF Edu 1700)*
 
 ### 7. Two Pointers, Sliding Window & Monotonic Stack / Deque
-- **Base:** [Nearest Smaller Values](https://cses.fi/problemset/task/1645) *(CSES)* & [Sliding Window Median](https://cses.fi/problemset/task/1076) *(CSES)*
+- **Base:**
+  - [ ] [Nearest Smaller Values](https://cses.fi/problemset/task/1645) *(CSES)*
+  - [ ] [Sliding Window Median](https://cses.fi/problemset/task/1076) *(CSES)*
 - **Builds on it:**
   - [ ] [Max Min](https://atcoder.jp/contests/abc247/tasks/abc247_e) *(AtCoder ABC247 E, diff 1256)*
   - [ ] [Unstable String](https://codeforces.com/problemset/problem/1535/C) *(CF Edu 1400)*
@@ -197,7 +212,9 @@
 - **Learning ST *(extra)*:**
   - [x] [Static Range Sum Queries](https://cses.fi/problemset/task/1646) *(CSES — prefix sums warm-up)*
   - [x] [Dynamic Range Sum Queries](https://cses.fi/problemset/task/1648) *(CSES — first Segment Tree)*
-- **Base:** [Dynamic Range Minimum Queries](https://cses.fi/problemset/task/1649) *(CSES)* & [Salary Queries](https://cses.fi/problemset/task/1144) *(CSES)*
+- **Base:**
+  - [x] [Dynamic Range Minimum Queries](https://cses.fi/problemset/task/1649) *(CSES)*
+  - [x] [Salary Queries](https://cses.fi/problemset/task/1144) *(CSES)*
 - **Builds on it:**
   - [x] [Hotel Queries](https://cses.fi/problemset/task/1143) *(CSES)*
   - [ ] [Subarray Sum Queries](https://cses.fi/problemset/task/1190) *(CSES)*
@@ -206,7 +223,8 @@
   - [ ] [Reverse Pairs](https://leetcode.com/problems/reverse-pairs/) *(LeetCode 493, Hard)*
 
 ### 9. Bitmasks, Prefix XOR & Binary Trie
-- **Base:** [Maximum Xor Subarray](https://cses.fi/problemset/task/1655) *(CSES)*
+- **Base:**
+  - [x] [Maximum Xor Subarray](https://cses.fi/problemset/task/1655) *(CSES)*
 - **Builds on it:**
   - [ ] [Xor Sum 4](https://atcoder.jp/contests/abc147/tasks/abc147_d) *(AtCoder ABC147 D, diff 1205)*
   - [ ] [Vasiliy's Multiset](https://codeforces.com/problemset/problem/706/D) *(CF 1800)*
@@ -215,7 +233,9 @@
   - [ ] [Maximum XOR With an Element From Array](https://leetcode.com/problems/maximum-xor-with-an-element-from-array/) *(LeetCode 1707, Hard)*
 
 ### 10. Modular Math, GCD & Combinatorial DP
-- **Base:** [Exponentiation II](https://cses.fi/problemset/task/1712) *(CSES)* & [Distributing Apples](https://cses.fi/problemset/task/1716) *(CSES)*
+- **Base:**
+  - [ ] [Exponentiation II](https://cses.fi/problemset/task/1712) *(CSES)*
+  - [ ] [Distributing Apples](https://cses.fi/problemset/task/1716) *(CSES)*
 - **Builds on it:**
   - [ ] [Sum of Divisors](https://cses.fi/problemset/task/1082) *(CSES — $O(\sqrt{N})$ harmonic floor-division grouping)*
   - [ ] [Candies](https://atcoder.jp/contests/dp/tasks/dp_m) *(AtCoder EDPC)*
@@ -224,7 +244,9 @@
   - [ ] [Christmas Tree Decoration](https://codeforces.com/problemset/problem/2182/D) *(CF Edu 1600)*
 
 ### 11. Functional Graphs, SCC, 2-SAT & Bridges
-- **Base:** [Planets and Kingdoms](https://cses.fi/problemset/task/1683) *(CSES)* & [Giant Pizza](https://cses.fi/problemset/task/1684) *(CSES)*
+- **Base:**
+  - [x] [Planets and Kingdoms](https://cses.fi/problemset/task/1683) *(CSES)*
+  - [ ] [Giant Pizza](https://cses.fi/problemset/task/1684) *(CSES)*
 - **Builds on it:**
   - [ ] [Teleporter](https://atcoder.jp/contests/abc167/tasks/abc167_d) *(AtCoder ABC167 D, diff 754)*
   - [ ] [Reachability in Functional Graph](https://atcoder.jp/contests/abc357/tasks/abc357_e) *(AtCoder ABC357 E, diff 1295)*
@@ -232,7 +254,9 @@
   - [ ] [Critical Connections in a Network](https://leetcode.com/problems/critical-connections-in-a-network/) *(LeetCode 1192, Hard)*
 
 ### 12. String Hashing, KMP & Prefix-Trie Matching
-- **Base:** [String Matching](https://cses.fi/problemset/task/1753) *(CSES)* & [Finding Borders](https://cses.fi/problemset/task/1732) *(CSES)*
+- **Base:**
+  - [ ] [String Matching](https://cses.fi/problemset/task/1753) *(CSES)*
+  - [ ] [Finding Borders](https://cses.fi/problemset/task/1732) *(CSES)*
 - **Builds on it:**
   - [ ] [Finding Periods](https://cses.fi/problemset/task/1733) *(CSES)*
   - [ ] [Fixed Prefix Permutations](https://codeforces.com/problemset/problem/1792/D) *(CF Edu 1700)*
@@ -242,7 +266,10 @@
   - [ ] [Shortest Palindrome](https://leetcode.com/problems/shortest-palindrome/) *(LeetCode 214, Hard — KMP over `s + '#' + rev(s)`)*
 
 ### 13. Digit DP & Probability / Expected-Value DP
-- **Base:** [Counting Numbers](https://cses.fi/problemset/task/2220) *(CSES)*
+- **Learning Digit DP *(extra)*:**
+  - [x] [Digit Sum](https://www.spoj.com/problems/PR003004/) *(SPOJ — first Digit DP)*
+- **Base:**
+  - [x] [Counting Numbers](https://cses.fi/problemset/task/2220) *(CSES)*
 - **Builds on it:**
   - [ ] [Digit Sum](https://atcoder.jp/contests/dp/tasks/dp_s) *(AtCoder EDPC)*
   - [ ] [Number of Digit One](https://leetcode.com/problems/number-of-digit-one/) *(LeetCode 233, Hard)*

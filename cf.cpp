@@ -23,6 +23,7 @@ typedef tree<pair<int, int>, null_type, less<pair<int, int>>, rb_tree_tag, tree_
 #define vi vector<int>
 #define vs vector<string>
 #define sz(a) (int)a.size()
+#define len(a) sz(a)
 #define vvi vector<vector<int>>
 #define vvvi vector<vector<vector<int>>>
 #define vvpii vector<vector<pii>>
@@ -182,8 +183,6 @@ bool ok(int row, int col, int base = 0, int rows = n, int cols = m) {
     return row >= base && row < rows + base && col >= base && col < cols + base;
 }
 int lim = 2e5;
-int dp[210][210][210];
-int ex[210][210];
 
 // Binary Search
 // STL
@@ -191,32 +190,38 @@ int ex[210][210];
 // DP
 // Graph (BFS, DFS, Shortest Path - Dijsktra, DisjointSet, LCA, Diameter, Rerooting)
 // Bitmask DP
-// Segment Tree
-
+// Segment Tree (Coordinate compression + using the values as index and getting sum/max as query)
+ 
 void solve() {
-    cin >> n;
-    vi a;
-    int f = 4, v1 = 6;
-    while (v1 <= n) {
-        a.pb(v1);
-        v1 *= f;
-        f++;
-    }
-    int m = a.size();
-    int subsetSize = 1 << m;
-    int ans = cnt_bits(n);
-    for (int i = 0; i<subsetSize; i++) {
-        int fact = 0;
-        for (int j = 0; j < m; j++) {
-            if (get_bit(i, j) == 1) {
-                fact += a[j];
+    cin >> l >> r;
+    int dp[20][2][20][2]; // curr, flag, cnt, started == 0 means started with 0
+    auto f = [&](int curr, int flag, int prev, int started, string &up, auto &&f) -> int {
+        if (curr == len(up)) {
+            return 1;
+        } 
+        if (dp[curr][flag][prev][started] != -1) {
+            return dp[curr][flag][prev][started];
+        }
+        int lim = (flag) ? 9 : (up[curr] - '0');
+        int ans = 0;
+        for (int d = 0; d <= lim; d++) {
+            if (started == 1 && d != prev) {
+                ans += f(curr+1, flag | (d < (up[curr] - '0')), d, started, up, f);
+            } else if (started == 0 && d == 0) {
+                ans += f(curr+1, flag | (d < (up[curr] - '0')), d, started, up, f);
+            } else if (started == 0 && d != prev) {
+                ans += f(curr+1, flag | (d < (up[curr] - '0')), d, 1, up, f);
             }
         }
-        if (n - fact >= 0) {
-            ans = min<long long>(ans, cnt_bits(i) + cnt_bits(n - fact));
-        } 
-    }
-    cout << ans << endl;
+        return dp[curr][flag][prev][started]=ans;
+    };
+    auto g = [&](int x) -> int {
+        if (x < 0) return 0;
+        string rx = to_string(x);
+        memset(dp, -1, sizeof(dp));
+        return f(0, 0, 0, 0, rx, f);
+    };
+    cout << g(r) - g(l-1) << endl;
 }
 
 signed main() {
@@ -233,7 +238,7 @@ signed main() {
     cout << fixed << setprecision(15);
     // pre();
     int t = 1;
-    cin >> t;
+    // cin >> t;
     while (t--) {
         solve();
     }
