@@ -1959,6 +1959,9 @@ def _resolve_fetch_target(target: str) -> tuple[str, str, str]:
             m = re.search(r"/(?:contest|gym)/(\d+)/problem/([a-zA-Z]\d*)|/problemset/problem/(\d+)/([a-zA-Z]\d*)", t)
             pid = f"{m.group(1) or m.group(3)}{(m.group(2) or m.group(4)).upper()}" if m else t
             return "cf", pid, t
+        if "spoj.com" in t:
+            m = re.search(r"/problems/([A-Za-z0-9_]+)", t)
+            return "spoj", (m.group(1).upper() if m else t), t
         raise RuntimeError(f"Unsupported URL host: {t}")
 
     if re.fullmatch(r"\d+", t):
@@ -2007,6 +2010,16 @@ def _cmd_fetch(args: argparse.Namespace) -> int:
     """Fetch sample tests and spoiler-free statement into .cp_samples/ and input.txt."""
     platform, pid, url = _resolve_fetch_target(args.target)
     as_json = getattr(args, "json", False)
+    if platform == "spoj":
+        msg = (
+            "SPOJ blocks automated HTML fetches (HTTP 403 / anti-bot). "
+            "Use `python3 cp.py sample add` (or `--clipboard` / `--in` / `--out`) to add samples locally."
+        )
+        if as_json:
+            _emit_json({"ok": False, "platform": platform, "id": pid, "url": url, "error": msg})
+        else:
+            print(msg)
+        return 1
     if platform == "cf":
         try:
             raw = _http_get(url).decode("utf-8", errors="replace")
@@ -2218,7 +2231,7 @@ def _compile_cpp(src: Path, bin_path: Path, debug: bool = False, quiet: bool = F
         cmd += ["-g", "-fsanitize=address,undefined", "-D_GLIBCXX_DEBUG", "-fno-omit-frame-pointer"]
     else:
         cmd += ["-O2"]
-    cmd += ["-Wno-unused-result", "-DONLINEJUDGE", str(src), "-o", str(bin_path)]
+    cmd += ["-Wno-unused-result", str(src), "-o", str(bin_path)]
     bin_path.parent.mkdir(parents=True, exist_ok=True)
     return subprocess.run(cmd, cwd=ROOT, capture_output=quiet, text=True)
 
