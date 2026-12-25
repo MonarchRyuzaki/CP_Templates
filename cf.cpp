@@ -90,15 +90,6 @@ inline int bit(int i) { return 1LL << i; }
 [[nodiscard]] inline int toggle_bit(int x, int i) { return x ^ (1LL << i); }
 
 mt19937 rng(chrono::steady_clock::now().time_since_epoch().count());
-int gcd(int a, int b) {
-    if (b > a) {
-        return gcd(b, a);
-    }
-    if (b == 0) {
-        return a;
-    }
-    return gcd(b, a % b);
-}
 int expo(int a, int b, int mod = INF) {
     int res = 1;
     while (b > 0) {
@@ -191,33 +182,49 @@ int lim = 2e5;
 // Graph (BFS, DFS, Shortest Path - Dijsktra, DisjointSet, LCA, Diameter, Rerooting)
 // Bitmask DP
 // Segment Tree (Coordinate compression + using the values as index and getting sum/max as query)
+// Number Theory (gcd(x,y) = gcd(x-y, y))
  
 void solve() {
-    cin >> n;
-    vpii seg(n+1);
-    vvi adj(n+1);
-    vvi dp(n+1, vi(2, 0));
-    for (int i = 1; i <= n; i++) {
-        cin >> seg[i].ff >> seg[i].ss;
-    }
-    int m = n-1;
+    cin >> n >> m;
+    vi l(m+1), r(m+1);
     for (int i = 1; i <= m; i++) {
-        cin >> u >> v;
-        adj[u].pb(v);
-        adj[v].pb(u);
+        cin >> l[i] >> r[i];
     }
-    auto dfs = [&](int u, int p, auto &&dfs) -> void {
-        bool ok = false;
-        for (auto it: adj[u]) {
-            if (it == p) continue;
-            ok = true;
-            dfs(it, u, dfs);
-            dp[u][0] += max(dp[it][0] + abs(seg[u].ff - seg[it].ff), dp[it][1] + abs(seg[u].ff - seg[it].ss));
-            dp[u][1] += max(dp[it][0] + abs(seg[u].ss - seg[it].ff), dp[it][1] + abs(seg[u].ss - seg[it].ss));
+    cin >> q;
+    vi query(q+1);
+    for (int i = 1; i <= q; i++) {
+        cin >> query[i];
+    }
+    debug(l, r, query);
+    auto f = [&](int pos) -> int {
+        vi a(n+1);
+        for (int i = 1; i <= pos; i++) {
+            a[query[i]] = 1;
         }
+        debug(pos);
+        debug(a);
+        for (int i = 1; i <= n; i++) {
+            a[i] += a[i-1];
+        }
+        debug(a);
+        for (int i = 1; i <= m; i++) {
+            int sum = a[r[i]] - a[l[i]-1];
+            debug(sum, l[i], r[i], r[i]-l[i]+1);
+            if (2*sum > r[i] - l[i]+1) return true;
+        }
+        return false;
     };
-    dfs(1, 0, dfs);
-    cout << max(dp[1][0], dp[1][1]) << endl;
+    int low = 1, high = q, ans = -1;
+    while (low <= high) {
+        int mid = midpoint(low, high);
+        if (f(mid)) {
+            ans = mid;
+            high = mid - 1;
+        } else {
+            low = mid + 1;
+        }
+    }
+    cout << ans << endl;
 }
 
 signed main() {

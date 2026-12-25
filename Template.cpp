@@ -80,7 +80,6 @@ inline int bit(int i) { return 1LL << i; }
 [[nodiscard]] inline int toggle_bit(int x, int i) { return x ^ (1LL << i); }
 
 mt19937 rng(chrono::steady_clock::now().time_since_epoch().count());
-int gcd(int a, int b) {if (b > a) {return gcd(b, a);} if (b == 0) {return a;} return gcd(b, a % b);}
 int expo(int a, int b, int mod = INF) {int res = 1; while (b > 0) {if (b & 1)res = (res * a) % mod; a = (a * a) % mod; b = b >> 1;} return res;}
 int getRandomNumber(int l, int r) {return uniform_int_distribution<int>(l, r)(rng);}
 int mulinv(int a, int b) {return expo(a, b - 2, b);}

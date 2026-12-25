@@ -101,10 +101,10 @@
   - [x] [Dynamic Range Minimum Queries](https://cses.fi/problemset/task/1649) *(CSES)*
   - [x] [Salary Queries](https://cses.fi/problemset/task/1144) *(CSES)*
 - **Thu:**
-  - [ ] [Row GCD](https://codeforces.com/problemset/problem/1458/A) *(CF 1600)*
-  - [ ] [Partitioning the Array](https://codeforces.com/problemset/problem/1920/C) *(CF 1600)*
+  - [x] [Row GCD](https://codeforces.com/problemset/problem/1458/A) *(CF 1600)*
+  - [x] [Partitioning the Array](https://codeforces.com/problemset/problem/1920/C) *(CF 1600)*
 - **Fri:**
-  - [ ] [Tracking Segments](https://codeforces.com/problemset/problem/1843/E) *(CF 1600)*
+  - [x] [Tracking Segments](https://codeforces.com/problemset/problem/1843/E) *(CF 1600)*
   - [x] [Parsa's Humongous Tree](https://codeforces.com/problemset/problem/1528/A) *(CF 1600)*
 - **Sat:**
   - [x] [Counting Numbers](https://cses.fi/problemset/task/2220) *(CSES)*
@@ -233,6 +233,9 @@
   - [ ] [Maximum XOR With an Element From Array](https://leetcode.com/problems/maximum-xor-with-an-element-from-array/) *(LeetCode 1707, Hard)*
 
 ### 10. Modular Math, GCD & Combinatorial DP
+- **Learning GCD & Divisors *(extra tracking)*:**
+  - [x] [Row GCD](https://codeforces.com/problemset/problem/1458/A) *(CF 1600)*
+  - [x] [Partitioning the Array](https://codeforces.com/problemset/problem/1920/C) *(CF 1600)*
 - **Base:**
   - [ ] [Exponentiation II](https://cses.fi/problemset/task/1712) *(CSES)*
   - [ ] [Distributing Apples](https://cses.fi/problemset/task/1716) *(CSES)*

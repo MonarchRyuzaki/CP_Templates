@@ -47,6 +47,7 @@ The user should **not** have to run logging commands manually. Training history 
 - **Targeted, spoiler-free recommendations:**
   - Before recommending practice problems, run `python3 cp.py review --all --json`, check `cp_weekly_plan.md` to avoid completed items, and pull candidates via `python3 cp.py pick ... --json`.
   - Weight picks toward recurring `mistakes` tags and `hinted`/`upsolved` areas, **without revealing which mistake tag triggered the pick** (keep recommendations spoiler-free unless the user asks for a hint).
+  - **User preferences:** Prefer **AtCoder ABC `D`/`E`** for building observation/derivation muscle, and when the user is stuck, use the **1-sentence editorial** approach (give only the key claim so they can prove it themselves on paper before coding).
   - If `cf_user` or `atcoder_user` is configured in `cp.py config`, public APIs can be checked for recent WA/TLE/AC attempts too.
 
 - **Manual CLI (still available):**
