@@ -254,9 +254,10 @@
 - **Learning GCD & Divisors *(extra tracking)*:**
   - [x] [Row GCD](https://codeforces.com/problemset/problem/1458/A) *(CF 1600)*
   - [x] [Partitioning the Array](https://codeforces.com/problemset/problem/1920/C) *(CF 1600)*
+  - [x] [Binomial Coefficients](https://cses.fi/problemset/task/1079) *(CSES — direct `Comb::nCr` reuse)*
 - **Base:**
-  - [ ] [Exponentiation II](https://cses.fi/problemset/task/1712) *(CSES)*
-  - [ ] [Distributing Apples](https://cses.fi/problemset/task/1716) *(CSES)*
+  - [x] [Exponentiation II](https://cses.fi/problemset/task/1712) *(CSES)*
+  - [x] [Distributing Apples](https://cses.fi/problemset/task/1716) *(CSES)*
 - **Builds on it:**
   - [ ] [GCD on Blackboard](https://atcoder.jp/contests/abc125/tasks/abc125_c) *(AtCoder ABC125 C — USACO Guide)*
   - [ ] [Disjoint Set of Common Divisors](https://atcoder.jp/contests/abc142/tasks/abc142_d) *(AtCoder ABC142 D, diff 827)*

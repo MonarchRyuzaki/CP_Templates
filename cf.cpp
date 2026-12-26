@@ -184,102 +184,56 @@ int lim = 2e5;
 // Segment Tree (Coordinate compression + using the values as index and getting sum/max as query)
 // Number Theory (gcd(x,y) = gcd(x-y, y))
 
-// 1-indexed Kosaraju SCC (nodes 1..n)
+// Modular combinatorics (prime mod, default 1e9 + 7)
 // Usage:
-//   SCC scc(n);
-//   scc.addEdge(u, v);
-//   scc.build();
-//   // comp[u] in [0 .. numComp - 1], topological order:
-//   // edge u -> v across SCCs satisfies comp[u] < comp[v] (0 = source side, numComp - 1 = sink side)
-//   // For 2-SAT: impossible iff comp[+x] == comp[-x]; else pick x = (comp[+x] > comp[-x])
-class SCC {
-    int n;
-    vector<vector<int>> adj, rev;
-    vector<int> order;
-    vector<char> vis;
+//   Comb comb(n + m);
+//   comb.nCr(n, r);
+//   comb.nCr(n + m - 1, m);  // Stars & Bars: m identical items into n distinct bins (>= 0 each)
+class Comb {
+    long long mod;
 
-    void dfsOrder(int u) {
-        vis[u] = 1;
-        for (int v : adj[u]) {
-            if (!vis[v]) dfsOrder(v);
+    long long modPow(long long base, long long exp) const {
+        long long res = 1;
+        base %= mod;
+        while (exp > 0) {
+            if (exp & 1) res = res * base % mod;
+            base = base * base % mod;
+            exp >>= 1;
         }
-        order.push_back(u);
-    }
-
-    void dfsComp(int u, int cid) {
-        comp[u] = cid;
-        sccs[cid].push_back(u);
-        for (int v : rev[u]) {
-            if (comp[v] == -1) dfsComp(v, cid);
-        }
+        return res;
     }
 
 public:
-    int numComp = 0;
-    vector<int> comp;
-    vector<vector<int>> sccs;
+    vector<long long> fact, ifact;
 
-    explicit SCC(int n) : n(n), adj(n + 1), rev(n + 1), vis(n + 1, 0), comp(n + 1, -1) {}
-
-    void addEdge(int u, int v) {
-        adj[u].push_back(v);
-        rev[v].push_back(u);
+    explicit Comb(int maxN, long long mod = 1'000'000'007LL)
+        : mod(mod), fact(maxN + 1, 1), ifact(maxN + 1, 1) {
+        for (int i = 1; i <= maxN; i++) {
+            fact[i] = fact[i - 1] * i % mod;
+        }
+        ifact[maxN] = modPow(fact[maxN], mod - 2);
+        for (int i = maxN - 1; i >= 0; i--) {
+            ifact[i] = ifact[i + 1] * (i + 1) % mod;
+        }
     }
 
-    void build() {
-        order.clear();
-        order.reserve(n);
-        vis.assign(n + 1, 0);
-        for (int i = 1; i <= n; i++) {
-            if (!vis[i]) dfsOrder(i);
-        }
+    long long nCr(int n, int r) const {
+        if (r < 0 || r > n) return 0;
+        return fact[n] * ifact[r] % mod * ifact[n - r] % mod;
+    }
 
-        comp.assign(n + 1, -1);
-        sccs.clear();
-        numComp = 0;
-        for (int i = (int)order.size() - 1; i >= 0; i--) {
-            int u = order[i];
-            if (comp[u] == -1) {
-                sccs.emplace_back();
-                dfsComp(u, numComp++);
-            }
-        }
+    long long nPr(int n, int r) const {
+        if (r < 0 || r > n) return 0;
+        return fact[n] * ifact[n - r] % mod;
     }
 };
  
 void solve() {
-    cin >> n >> m;
-    auto opp = [&](char s, int x) -> int {
-        if (s == '+') return x+m;
-        if (s == '-') return x;
-        return 0;
-    };
-    auto node = [&](char s, int x) -> int {
-        if (s == '+') return x;
-        return x+m;
-    };
-    SCC scc(2*m);
-    for (int i = 1; i <= n; i++) {
-        char s1, s2;
-        int x1, x2;
-        cin >> s1 >> x1 >> s2 >> x2;
-        scc.addEdge(opp(s1, x1), node(s2, x2));
-        scc.addEdge(opp(s2, x2), node(s1, x1));
-    }
-    scc.build();
-    vector<char> ans(m+1);
-    for (int i = 1; i <= m; i++) {
-        if (scc.comp[i] == scc.comp[i+m]) {
-            cout << "IMPOSSIBLE" << endl;
-            return;
-        } else if (scc.comp[i] < scc.comp[i+m]) {
-            ans[i] = '-';
-        } else {
-            ans[i] = '+';
-        }
-    }
-    for (int i = 1; i <= m; i++) {
-        cout << ans[i] << " ";
+    cin >> q;
+    Comb cb(1e6 + 1, MOD);
+    while (q--) {
+        cin >> n >> m;
+        cout << cb.nCr(n, m) << endl;
     }
 }
 
