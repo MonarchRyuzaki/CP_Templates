@@ -110,14 +110,30 @@
   - [x] [Counting Numbers](https://cses.fi/problemset/task/2220) *(CSES)*
   - [x] [Planets and Kingdoms](https://cses.fi/problemset/task/1683) *(CSES)*
 - **Sun:**
-  - [ ] [Giant Pizza](https://cses.fi/problemset/task/1684) *(CSES)*
-  - [ ] Weekly retrospective via `cp.py review --all` + pick next focus from [usaco_guide.md](usaco_guide.md) or [cp_algorithms.md](cp_algorithms.md).
+  - [x] [Giant Pizza](https://cses.fi/problemset/task/1684) *(CSES)*
+  - [x] Weekly retrospective via `cp.py review --all` + refined Concept Ladder order below.
 
 ---
 
 ## Concept Ladders *(Base Pattern → Variations That Build On It)*
 
-> Use these alongside [usaco_guide.md](usaco_guide.md) (`--source usaco`) and [cp_algorithms.md](cp_algorithms.md) (`--source cpalgo`) whenever you master a base technique and want to see how AtCoder, CF Educational, USACO, and LeetCode extend it.
+> Use these alongside [usaco_guide.md](usaco_guide.md) (`--source usaco`) and [cp_algorithms.md](cp_algorithms.md) (`--source cpalgo`). Re-refine this order after each ladder using `python3 cp.py review --all --json`.
+> **Current preferences:** Prioritize **AtCoder ABC `D`/`E`** for observation/derivation muscle and use the **1-sentence editorial** habit when stuck.
+
+### Recommended Ladder Order *(Refined 2026-12-26 from 40 logged solves)*
+1. **Ladder 10** — Modular Math, GCD & Combinatorial DP *(follow-up from `1458A`/`1920C`; unchecked Bases `1712`, `1716`)*
+2. **Ladder 8** — Segment Tree, Fenwick Tree & Coordinate Compression *(follow-up from `1144`)*
+3. **Ladder 2** — Range-Accelerated, Interval & Bitmask DP *(reinforce Day-1 Bitmask DP + `1748` momentum)*
+4. **Ladder 4** — Tree DP, Rerooting & Binary Lifting *(fresh off `dp_p` & `1528A`)*
+5. **Ladder 13** — Digit DP & Probability / Expected-Value DP *(cement `PR003004` + `2220` via `dp_s`, then probability)*
+6. **Ladder 6** — Binary Search + Prefix / Difference / Contribution *(high-leverage ABC `D`/`E` derivation reps)*
+7. **Ladder 1** — Knapsack & State-Space DP *(clean ABC `D` reps)*
+8. **Ladder 3** — State-Space BFS & Layered Dijkstra *(clean ABC `D`/`E` reps)*
+9. **Ladder 5** — DSU, DAGs & Topological Ordering *(quick ABC `D`/`E` reps)*
+10. **Ladder 9** — Bitmasks, Prefix XOR & Binary Trie
+11. **Ladder 11** — Functional Graphs, SCC, 2-SAT & Bridges *(fresh off `1683`/`1684`)*
+12. **Ladder 7** — Two Pointers, Sliding Window & Monotonic Stack / Deque *(unchecked Bases `1645`, `1076`)*
+13. **Ladder 12** — String Hashing, KMP & Prefix-Trie Matching *(unchecked Bases `1753`, `1732`)*
 
 ### 1. Knapsack & State-Space DP
 - **Base:**
@@ -217,6 +233,8 @@
   - [x] [Salary Queries](https://cses.fi/problemset/task/1144) *(CSES)*
 - **Builds on it:**
   - [x] [Hotel Queries](https://cses.fi/problemset/task/1143) *(CSES)*
+  - [ ] [Covered Points Count](https://codeforces.com/problemset/problem/1000/C) *(CF — USACO Guide)*
+  - [ ] [Static Range Queries](https://codeforces.com/gym/102951/problem/D) *(CF — USACO Guide)*
   - [ ] [Subarray Sum Queries](https://cses.fi/problemset/task/1190) *(CSES)*
   - [ ] [Range Updates and Sums](https://cses.fi/problemset/task/1735) *(CSES)*
   - [ ] [Count of Smaller Numbers After Self](https://leetcode.com/problems/count-of-smaller-numbers-after-self/) *(LeetCode 315, Hard)*
@@ -240,6 +258,10 @@
   - [ ] [Exponentiation II](https://cses.fi/problemset/task/1712) *(CSES)*
   - [ ] [Distributing Apples](https://cses.fi/problemset/task/1716) *(CSES)*
 - **Builds on it:**
+  - [ ] [GCD on Blackboard](https://atcoder.jp/contests/abc125/tasks/abc125_c) *(AtCoder ABC125 C — USACO Guide)*
+  - [ ] [Disjoint Set of Common Divisors](https://atcoder.jp/contests/abc142/tasks/abc142_d) *(AtCoder ABC142 D, diff 827)*
+  - [ ] [Div Game](https://atcoder.jp/contests/abc169/tasks/abc169_d) *(AtCoder ABC169 D — USACO Guide)*
+  - [ ] [Orac and LCM](https://codeforces.com/contest/1349/problem/A) *(CF — USACO Guide)*
   - [ ] [Sum of Divisors](https://cses.fi/problemset/task/1082) *(CSES — $O(\sqrt{N})$ harmonic floor-division grouping)*
   - [ ] [Candies](https://atcoder.jp/contests/dp/tasks/dp_m) *(AtCoder EDPC)*
   - [ ] [Grid 2](https://atcoder.jp/contests/dp/tasks/dp_y) *(AtCoder EDPC)*
@@ -249,7 +271,7 @@
 ### 11. Functional Graphs, SCC, 2-SAT & Bridges
 - **Base:**
   - [x] [Planets and Kingdoms](https://cses.fi/problemset/task/1683) *(CSES)*
-  - [ ] [Giant Pizza](https://cses.fi/problemset/task/1684) *(CSES)*
+  - [x] [Giant Pizza](https://cses.fi/problemset/task/1684) *(CSES)*
 - **Builds on it:**
   - [ ] [Teleporter](https://atcoder.jp/contests/abc167/tasks/abc167_d) *(AtCoder ABC167 D, diff 754)*
   - [ ] [Reachability in Functional Graph](https://atcoder.jp/contests/abc357/tasks/abc357_e) *(AtCoder ABC357 E, diff 1295)*
@@ -280,17 +302,6 @@
   - [ ] [Coins](https://atcoder.jp/contests/dp/tasks/dp_i) *(AtCoder EDPC)*
   - [ ] [Sushi](https://atcoder.jp/contests/dp/tasks/dp_j) *(AtCoder EDPC)*
   - [ ] [Segments Covering](https://codeforces.com/problemset/problem/2125/D) *(CF Edu 1600)*
-
----
-
-## AoC Side Quests & Follow-Up Problems
-- **After AoC Day 5 *(State-Space BFS)*:**
-  - [x] [Two Buttons](https://codeforces.com/problemset/problem/520/B) *(CF 520B)*
-  - [x] [Multiply and Rotate](https://atcoder.jp/contests/abc235/tasks/abc235_d) *(AtCoder ABC235 D)*
-- **After AoC Day 6 *(Grid Reconstruction & Orientation Recovery)*:**
-  - [x] [Construct 2D Grid Matching Graph Layout](https://leetcode.com/problems/construct-2d-grid-matching-graph-layout/) *(LeetCode 3311)*
-  - [x] AoC Day 6 *(Grid reconstruction + 8-orientation `(u, v)` alignment; see [aoc_day6_notes.md](aoc_day6_notes.md))*
-  - [ ] [Rotate and Flip](https://atcoder.jp/contests/abc189/tasks/abc189_e) *(AtCoder ABC189 E)*
 
 ---
 

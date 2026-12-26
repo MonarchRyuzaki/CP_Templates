@@ -1,58 +1,65 @@
 #include <bits/stdc++.h>
 using namespace std;
-using vvi = vector<vector<int>>;
 
-void fillOrder(int v, const vvi &adj, vector<bool> &visited, stack<int> &Stack) {
-    visited[v] = true;
-    for (int i : adj[v])
-        if (!visited[i])
-            fillOrder(i, adj, visited, Stack);
-    Stack.push(v);
-}
+// 1-indexed Kosaraju SCC (nodes 1..n)
+// Usage:
+//   SCC scc(n);
+//   scc.addEdge(u, v);
+//   scc.build();
+//   // comp[u] in [0 .. numComp - 1], topological order:
+//   // edge u -> v across SCCs satisfies comp[u] < comp[v] (0 = source side, numComp - 1 = sink side)
+//   // For 2-SAT: impossible iff comp[+x] == comp[-x]; else pick x = (comp[+x] > comp[-x])
+class SCC {
+    int n;
+    vector<vector<int>> adj, rev;
+    vector<int> order;
+    vector<char> vis;
 
-void DFSUtil(int v, const vvi &transpose, vector<bool> &visited, vector<int> &scc) {
-    visited[v] = true;
-    scc.push_back(v);
-    for (int i : transpose[v])
-        if (!visited[i])
-            DFSUtil(i, transpose, visited, scc);
-}
-
-vvi getTranspose(const vvi &adj) {
-    int V = adj.size();
-    vvi transpose(V);
-    for (int v = 0; v < V; v++) {
-        for (int i : adj[v]) {
-            transpose[i].push_back(v);
+    void dfsOrder(int u) {
+        vis[u] = 1;
+        for (int v : adj[u]) {
+            if (!vis[v]) dfsOrder(v);
         }
+        order.push_back(u);
     }
-    return transpose;
-}
 
-vvi findSCCs(const vvi &adj) {
-    int V = adj.size();
-    stack<int> Stack;
-    vector<bool> visited(V, false);
-    for (int i = 0; i < V; i++)
-        if (!visited[i])
-            fillOrder(i, adj, visited, Stack);
-
-    vvi transpose = getTranspose(adj);
-
-    fill(visited.begin(), visited.end(), false);
-
-    vvi sccs;
-
-    while (!Stack.empty()) {
-        int v = Stack.top();
-        Stack.pop();
-
-        if (!visited[v]) {
-            vector<int> scc;
-            DFSUtil(v, transpose, visited, scc);
-            sccs.push_back(scc);
+    void dfsComp(int u, int cid) {
+        comp[u] = cid;
+        sccs[cid].push_back(u);
+        for (int v : rev[u]) {
+            if (comp[v] == -1) dfsComp(v, cid);
         }
     }
 
-    return sccs;
-}
+public:
+    int numComp = 0;
+    vector<int> comp;
+    vector<vector<int>> sccs;
+
+    explicit SCC(int n) : n(n), adj(n + 1), rev(n + 1), vis(n + 1, 0), comp(n + 1, -1) {}
+
+    void addEdge(int u, int v) {
+        adj[u].push_back(v);
+        rev[v].push_back(u);
+    }
+
+    void build() {
+        order.clear();
+        order.reserve(n);
+        vis.assign(n + 1, 0);
+        for (int i = 1; i <= n; i++) {
+            if (!vis[i]) dfsOrder(i);
+        }
+
+        comp.assign(n + 1, -1);
+        sccs.clear();
+        numComp = 0;
+        for (int i = (int)order.size() - 1; i >= 0; i--) {
+            int u = order[i];
+            if (comp[u] == -1) {
+                sccs.emplace_back();
+                dfsComp(u, numComp++);
+            }
+        }
+    }
+};
