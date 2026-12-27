@@ -259,11 +259,11 @@
   - [x] [Exponentiation II](https://cses.fi/problemset/task/1712) *(CSES)*
   - [x] [Distributing Apples](https://cses.fi/problemset/task/1716) *(CSES)*
 - **Builds on it:**
-  - [ ] [GCD on Blackboard](https://atcoder.jp/contests/abc125/tasks/abc125_c) *(AtCoder ABC125 C — USACO Guide)*
-  - [ ] [Disjoint Set of Common Divisors](https://atcoder.jp/contests/abc142/tasks/abc142_d) *(AtCoder ABC142 D, diff 827)*
-  - [ ] [Div Game](https://atcoder.jp/contests/abc169/tasks/abc169_d) *(AtCoder ABC169 D — USACO Guide)*
-  - [ ] [Orac and LCM](https://codeforces.com/contest/1349/problem/A) *(CF — USACO Guide)*
-  - [ ] [Sum of Divisors](https://cses.fi/problemset/task/1082) *(CSES — $O(\sqrt{N})$ harmonic floor-division grouping)*
+  - [x] [GCD on Blackboard](https://atcoder.jp/contests/abc125/tasks/abc125_c) *(AtCoder ABC125 C — USACO Guide)*
+  - [x] [Disjoint Set of Common Divisors](https://atcoder.jp/contests/abc142/tasks/abc142_d) *(AtCoder ABC142 D, diff 827)*
+  - [x] [Div Game](https://atcoder.jp/contests/abc169/tasks/abc169_d) *(AtCoder ABC169 D — USACO Guide)*
+  - [x] [Orac and LCM](https://codeforces.com/contest/1349/problem/A) *(CF — USACO Guide)*
+  - [x] [Sum of Divisors](https://cses.fi/problemset/task/1082) *(CSES — $O(\sqrt{N})$ harmonic floor-division grouping)*
   - [ ] [Candies](https://atcoder.jp/contests/dp/tasks/dp_m) *(AtCoder EDPC)*
   - [ ] [Grid 2](https://atcoder.jp/contests/dp/tasks/dp_y) *(AtCoder EDPC)*
   - [ ] [Two Colors](https://codeforces.com/problemset/problem/2075/C) *(CF Edu 1500)*

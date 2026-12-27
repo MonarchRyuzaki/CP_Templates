@@ -19,9 +19,16 @@
   - *Can you add $a_i$ back into `gcd`?* Only if $a_i$ itself is already inside the `gcd(...)`.
 - **C++20 `std::gcd`:** handles `0` and negatives automatically (`gcd(x, 0) = |x|`). *(Custom `gcd` was removed from `Template.cpp` because negative diffs looped forever.)*
 
-## 2. Divisors
-- Enumerate all divisors of $n$ in $O(\sqrt{n})$: loop `k * k <= n`, add `k` and (if `k != n / k`) `n / k`.
+## 2. Divisors & Prime Factorization
+- **Enumerate all divisors** of $n$ in $O(\sqrt{n})$: loop `k * k <= n`, add `k` and (if `k != n / k`) `n / k`.
   - *Why:* Divisors come in pairs $(k, n / k)$. The smaller member of every pair is $\le \sqrt{n}$; guard `k != n / k` so perfect squares aren't counted twice.
+- **Prime factorization (trial division)** in $O(\sqrt{n})$ *(ABC `142D`)*: loop `i = 2` while `i * i <= n` (use `long long` so `i * i` doesn't overflow; avoids `sqrt(n)` floating-point rounding), divide out all copies of `i` (`while (n % i == 0) n /= i`), then **after the loop, if `n > 1`, count the leftover `n` as a prime factor**.
+  - *Why `i * i <= n`:* Any composite number has at least one factor $\le \sqrt{n}$ (if both factors were $> \sqrt{n}$, their product would exceed $n$).
+  - *Why leftover `n > 1`:* Because every smaller prime factor has already been divided out, at most **one** prime factor can be $> \sqrt{\text{original } n}$, and it must have **exponent `1`** (if $p > \sqrt{N}$ appeared twice, $p^2 > N$). If anything $> 1$ remains after checking all $i \le \sqrt{n}$, it can't be composite — any composite $r = a \cdot b$ would have $a \le \sqrt{r}$, already caught before the loop stopped (e.g. $n = 2 \cdot 1000000007$ leaves `1000000007^1`, while $n = 2 \cdot 7^2 = 98$ shrinks to `49` and catches `7 * 7 <= 49` inside the loop).
+- **Harmonic floor-division grouping** in $O(\sqrt{n})$ *(CSES `1082`)*: to sum $f(i) \cdot \lfloor n / i \rfloor$ for $i = 1..n$, jump constant-quotient blocks `[l, r]` starting at `l = 1`: `q = n / l`, `r = n / q`, add `q * sum_f(l..r)`, then `l = r + 1`.
+  - *Why `r = n / q`:* As $r \ge l$ increases, $\lfloor n / r \rfloor$ only decreases, so staying at quotient $q$ means $\lfloor n / r \rfloor \ge q \iff r \le n / q$. The largest integer $r$ is `n / q`.
+  - *Why $O(2\sqrt{n})$ blocks:* For `l <= sqrt(n)` there are at most $\sqrt{n}$ values of `l`; for `l > sqrt(n)` the quotient `q = n / l < sqrt(n)` takes at most $\sqrt{n}$ distinct values. *(Note: `n / i == 1` only holds for `i > n / 2`, NOT `i > sqrt(n)` — e.g. `6 / 3 = 2`.)*
+  - *CSES `1082`:* $\sum_{i=1}^n \sigma(i) = \sum_{i=1}^n i \cdot \lfloor n / i \rfloor$ (counts divisor `i` once for each multiple `i, 2i, ...`, **not** summing the multiples). Precompute `inv2 = mulinv(2, MOD)` once for $\sum_{i=l}^r i = \frac{r(r+1) - l(l-1)}{2} \bmod p$.
 
 ## 3. Modular Arithmetic & Fermat's Little Theorem
 - **Fermat's Little Theorem** *(prime $p$, $p \nmid a$)*:

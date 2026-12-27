@@ -184,57 +184,54 @@ int lim = 2e5;
 // Segment Tree (Coordinate compression + using the values as index and getting sum/max as query)
 // Number Theory (gcd(x,y) = gcd(x-y, y))
 
-// Modular combinatorics (prime mod, default 1e9 + 7)
-// Usage:
-//   Comb comb(n + m);
-//   comb.nCr(n, r);
-//   comb.nCr(n + m - 1, m);  // Stars & Bars: m identical items into n distinct bins (>= 0 each)
-class Comb {
-    long long mod;
-
-    long long modPow(long long base, long long exp) const {
-        long long res = 1;
-        base %= mod;
-        while (exp > 0) {
-            if (exp & 1) res = res * base % mod;
-            base = base * base % mod;
-            exp >>= 1;
-        }
-        return res;
-    }
-
-public:
-    vector<long long> fact, ifact;
-
-    explicit Comb(int maxN, long long mod = 1'000'000'007LL)
-        : mod(mod), fact(maxN + 1, 1), ifact(maxN + 1, 1) {
-        for (int i = 1; i <= maxN; i++) {
-            fact[i] = fact[i - 1] * i % mod;
-        }
-        ifact[maxN] = modPow(fact[maxN], mod - 2);
-        for (int i = maxN - 1; i >= 0; i--) {
-            ifact[i] = ifact[i + 1] * (i + 1) % mod;
-        }
-    }
-
-    long long nCr(int n, int r) const {
-        if (r < 0 || r > n) return 0;
-        return fact[n] * ifact[r] % mod * ifact[n - r] % mod;
-    }
-
-    long long nPr(int n, int r) const {
-        if (r < 0 || r > n) return 0;
-        return fact[n] * ifact[n - r] % mod;
-    }
-};
- 
 void solve() {
-    cin >> q;
-    Comb cb(1e6 + 1, MOD);
-    while (q--) {
-        cin >> n >> m;
-        cout << cb.nCr(n, m) << endl;
+    cin >> n;
+    vi a(n + 1);
+    for (int i = 1; i <= n; i++) {
+        cin >> a[i];
     }
+    int lim = *max_element(all(a));
+    vi freq(lim + 1);
+    vpii cnt(lim + 1, {INF, INF});
+    for (int i = 1; i <= n; i++) {
+        int m = a[i];
+        for (int j = 2; j*j <= m; j++) {
+            int c = 0;
+            while (m % j == 0) {
+                c++;
+                m /= j;
+            }
+            if (c > 0) {
+                freq[j]++;
+                if (c < cnt[j].ff) {
+                    cnt[j].ss = cnt[j].ff;
+                    cnt[j].ff = c;
+                } else if (c < cnt[j].ss) {
+                    cnt[j].ss = c;
+                }
+            }
+        }
+        if (m > 1) {
+            int j = m, c = 1;
+            freq[j]++;
+            if (c < cnt[j].ff) {
+                cnt[j].ss = cnt[j].ff;
+                cnt[j].ff = c;
+            } else if (c < cnt[j].ss) {
+                cnt[j].ss = c;
+            }
+        }
+    }
+    // debug(cnt, freq);
+    int gcd = 1;
+    for (int i = 2; i <= lim; i++) {
+        if (freq[i] == n-1) {
+            gcd *= expo(i, cnt[i].ff);
+        } else if (freq[i] == n) {
+            gcd *= expo(i, cnt[i].ss);
+        }
+    }
+    cout << gcd << endl;
 }
 
 signed main() {
