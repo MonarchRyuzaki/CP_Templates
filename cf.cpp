@@ -185,53 +185,24 @@ int lim = 2e5;
 // Number Theory (gcd(x,y) = gcd(x-y, y))
 
 void solve() {
-    cin >> n;
-    vi a(n + 1);
-    for (int i = 1; i <= n; i++) {
+    cin >> n >> m;
+    vi a(m+1);
+    for (int i = 1; i <= m; i++) {
         cin >> a[i];
     }
-    int lim = *max_element(all(a));
-    vi freq(lim + 1);
-    vpii cnt(lim + 1, {INF, INF});
-    for (int i = 1; i <= n; i++) {
-        int m = a[i];
-        for (int j = 2; j*j <= m; j++) {
-            int c = 0;
-            while (m % j == 0) {
-                c++;
-                m /= j;
-            }
-            if (c > 0) {
-                freq[j]++;
-                if (c < cnt[j].ff) {
-                    cnt[j].ss = cnt[j].ff;
-                    cnt[j].ff = c;
-                } else if (c < cnt[j].ss) {
-                    cnt[j].ss = c;
-                }
-            }
-        }
-        if (m > 1) {
-            int j = m, c = 1;
-            freq[j]++;
-            if (c < cnt[j].ff) {
-                cnt[j].ss = cnt[j].ff;
-                cnt[j].ff = c;
-            } else if (c < cnt[j].ss) {
-                cnt[j].ss = c;
-            }
-        }
+    sort(all(a));
+    int ans = 0;
+    debug(a);
+    int j = 1;
+    for (int i = 1; i < n; i++) {
+        int x = lower_bound(all(a), n-i) - a.begin();
+        if (x > m) continue;
+        while (j <= m && a[j] < i) j++;
+        debug(i, j, x);
+        debug((m-j+1) * (m-x+1));
+        ans += (m-j+1) * (m-x+1) - min(m-x+1, m-j+1);
     }
-    // debug(cnt, freq);
-    int gcd = 1;
-    for (int i = 2; i <= lim; i++) {
-        if (freq[i] == n-1) {
-            gcd *= expo(i, cnt[i].ff);
-        } else if (freq[i] == n) {
-            gcd *= expo(i, cnt[i].ss);
-        }
-    }
-    cout << gcd << endl;
+    cout << ans << endl;
 }
 
 signed main() {
@@ -248,7 +219,7 @@ signed main() {
     cout << fixed << setprecision(15);
     // pre();
     int t = 1;
-    // cin >> t;
+    cin >> t;
     while (t--) {
         solve();
     }

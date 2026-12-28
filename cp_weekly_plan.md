@@ -264,9 +264,9 @@
   - [x] [Div Game](https://atcoder.jp/contests/abc169/tasks/abc169_d) *(AtCoder ABC169 D — USACO Guide)*
   - [x] [Orac and LCM](https://codeforces.com/contest/1349/problem/A) *(CF — USACO Guide)*
   - [x] [Sum of Divisors](https://cses.fi/problemset/task/1082) *(CSES — $O(\sqrt{N})$ harmonic floor-division grouping)*
-  - [ ] [Candies](https://atcoder.jp/contests/dp/tasks/dp_m) *(AtCoder EDPC)*
+  - [x] [Candies](https://atcoder.jp/contests/dp/tasks/dp_m) *(AtCoder EDPC)*
   - [ ] [Grid 2](https://atcoder.jp/contests/dp/tasks/dp_y) *(AtCoder EDPC)*
-  - [ ] [Two Colors](https://codeforces.com/problemset/problem/2075/C) *(CF Edu 1500)*
+  - [x] [Two Colors](https://codeforces.com/problemset/problem/2075/C) *(CF Edu 1500)*
   - [ ] [Christmas Tree Decoration](https://codeforces.com/problemset/problem/2182/D) *(CF Edu 1600)*
 
 ### 11. Functional Graphs, SCC, 2-SAT & Bridges
