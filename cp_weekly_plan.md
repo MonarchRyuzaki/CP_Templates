@@ -120,10 +120,10 @@
 > Use these alongside [usaco_guide.md](usaco_guide.md) (`--source usaco`) and [cp_algorithms.md](cp_algorithms.md) (`--source cpalgo`). Re-refine this order after each ladder using `python3 cp.py review --all --json`.
 > **Current preferences:** Prioritize **AtCoder ABC `D`/`E`** for observation/derivation muscle and use the **1-sentence editorial** habit when stuck.
 
-### Recommended Ladder Order *(Refined 2026-12-26 from 40 logged solves)*
-1. **Ladder 10** — Modular Math, GCD & Combinatorial DP *(follow-up from `1458A`/`1920C`; unchecked Bases `1712`, `1716`)*
-2. **Ladder 8** — Segment Tree, Fenwick Tree & Coordinate Compression *(follow-up from `1144`)*
-3. **Ladder 2** — Range-Accelerated, Interval & Bitmask DP *(reinforce Day-1 Bitmask DP + `1748` momentum)*
+### Recommended Ladder Order *(Refined 2026-12-29 from 52 logged solves)*
+1. ~~**Ladder 10** — Modular Math, GCD & Combinatorial DP~~ *(✅ Done 2026-12-29 — all 14 problems complete!)*
+2. **Ladder 8** — Segment Tree, Fenwick Tree & Coordinate Compression *(**active!** Follow-up from `1144`; sharpens `off-by-one`/`edge-case`)*
+3. **Ladder 2** — Range-Accelerated, Interval & Bitmask DP *(reinforce `dp_m` range-sum momentum + Bitmask DP `dp_o`/`1690`/`abc180_e`)*
 4. **Ladder 4** — Tree DP, Rerooting & Binary Lifting *(fresh off `dp_p` & `1528A`)*
 5. **Ladder 13** — Digit DP & Probability / Expected-Value DP *(cement `PR003004` + `2220` via `dp_s`, then probability)*
 6. **Ladder 6** — Binary Search + Prefix / Difference / Contribution *(high-leverage ABC `D`/`E` derivation reps)*
@@ -265,9 +265,9 @@
   - [x] [Orac and LCM](https://codeforces.com/contest/1349/problem/A) *(CF — USACO Guide)*
   - [x] [Sum of Divisors](https://cses.fi/problemset/task/1082) *(CSES — $O(\sqrt{N})$ harmonic floor-division grouping)*
   - [x] [Candies](https://atcoder.jp/contests/dp/tasks/dp_m) *(AtCoder EDPC)*
-  - [ ] [Grid 2](https://atcoder.jp/contests/dp/tasks/dp_y) *(AtCoder EDPC)*
+  - [x] [Grid 2](https://atcoder.jp/contests/dp/tasks/dp_y) *(AtCoder EDPC)*
   - [x] [Two Colors](https://codeforces.com/problemset/problem/2075/C) *(CF Edu 1500)*
-  - [ ] [Christmas Tree Decoration](https://codeforces.com/problemset/problem/2182/D) *(CF Edu 1600)*
+  - [x] [Christmas Tree Decoration](https://codeforces.com/problemset/problem/2182/D) *(CF Edu 1600)*
 
 ### 11. Functional Graphs, SCC, 2-SAT & Bridges
 - **Base:**

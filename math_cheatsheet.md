@@ -56,6 +56,8 @@
   3. Backward: `ifact[i] = ifact[i + 1] * (i + 1) % mod`
   - *Why:* $\frac{1}{i!} = \frac{i + 1}{(i + 1)!}$, so you only pay $O(\log \text{mod})$ for **one** inverse instead of $N$.
 - **Complementary counting** *(CF `1139C`)*: `at least one` = `all` $-$ `none` *(often far easier to count configurations that completely avoid the condition)*.
+- **First bad event DP** *(AtCoder `dp_y`)*: When naive complement counting subtracts a bad path multiple times (once per wall it hits), define `dp[i]` = ways to reach bad point `i` hitting **no earlier bad point** (`total(1→i) - sum_{j<i} dp[j] * ways(j→i)`), and append the target as point `N + 1`.
+  - *Why no double counting:* Every bad path is charged **exactly once** — at the **first** bad point it visits (`P` through `A → B` is in `dp[A]`, already excluded from `dp[B]`). Sort row-major so any reachable `j` satisfies `j < i`, and still guard `dc < 0` (`(1, 4)` comes before `(2, 2)`).
 
 ## 5. Handy Bounds & Observations
 - **Factorials vs powers of $2$** *(CF `1646C`)*: $14! \approx 8.7 \times 10^{10}$, $15! > 10^{12}$, $2^{40} > 10^{12}$.
