@@ -184,71 +184,50 @@ int lim = 2e5;
 // Segment Tree (Coordinate compression + using the values as index and getting sum/max as query)
 // Number Theory (gcd(x,y) = gcd(x-y, y))
 
-class Comb {
-    long long mod;
-
-    long long modPow(long long base, long long exp) const {
-        long long res = 1;
-        base %= mod;
-        while (exp > 0) {
-            if (exp & 1) res = res * base % mod;
-            base = base * base % mod;
-            exp >>= 1;
-        }
-        return res;
-    }
-
-public:
-    vector<long long> fact, ifact;
-
-    explicit Comb(int maxN, long long mod = 1'000'000'007LL)
-        : mod(mod), fact(maxN + 1, 1), ifact(maxN + 1, 1) {
-        for (int i = 1; i <= maxN; i++) {
-            fact[i] = fact[i - 1] * i % mod;
-        }
-        ifact[maxN] = modPow(fact[maxN], mod - 2);
-        for (int i = maxN - 1; i >= 0; i--) {
-            ifact[i] = ifact[i + 1] * (i + 1) % mod;
-        }
-    }
-
-    long long nCr(int n, int r) const {
-        if (r < 0 || r > n) return 0;
-        return fact[n] * ifact[r] % mod * ifact[n - r] % mod;
-    }
-
-    long long nPr(int n, int r) const {
-        if (r < 0 || r > n) return 0;
-        return fact[n] * ifact[n - r] % mod;
-    }
-};
-
 void solve() {
-    int H, W;
-    cin >> H >> W >> n;
-    vpii cells(n+2);
+    cin >> n >> q;
+    mii mpp, psum;
+    vi points;
     for (int i = 1; i <= n; i++) {
-        cin >> cells[i].ff >> cells[i].ss;
+        cin >> l >> r >> v;
+        mpp[l] += v;
+        mpp[r] -= v;
+        points.pb(l);
+        points.pb(r);
     }
-    cells[n+1] = {H, W};
-    sort(all(cells), [](auto x, auto y) {
-        if (x.ff == y.ff) return x.ss < y.ss;
-        return x.ff < y.ff;
-    });
-    Comb comb(H+W+1, MOD);
-    vi dp(n+2);
-    for (int i = 1; i <= n+1; i++) {
-        auto [r, c] = cells[i];  
-        dp[i] = comb.nCr(r+c-2, r-1);
-        for (int j = 1; j < i; j++) {
-            auto [rj, cj] = cells[j];
-            int dr = r - rj, dc = c - cj;
-            if (dc >= 0) {
-                dp[i] = mod_sub(dp[i], mod_mul(dp[j], comb.nCr(dr+dc, dr), MOD), MOD);
-            }
+    debug(points);
+    sort(all(points));
+    points.erase(unique(all(points)), points.end());
+    debug(points);
+    debug(mpp);
+    int sum = 0;
+    for (auto [k, v]: mpp) {
+        sum += v;
+        mpp[k] = sum;
+    }
+    debug(mpp);
+    int prev = -1;
+    for (auto [k, v]: mpp) {
+        // debug(prev, psum[prev], k-prev-1, mpp[prev], mpp[k]);
+        if (prev != -1) {
+            psum[k] = psum[prev] + (k - prev - 1) * mpp[prev] + mpp[k];
+        } else {
+            psum[k] = mpp[k];
         }
+        prev = k;
     }
-    cout << dp[n+1] << endl;
+    debug(psum);
+    auto f = [&](int idx) -> int {
+        int prev = upper_bound(all(points), idx) - points.begin() - 1;
+        if (prev < 0) return 0;
+        debug(psum[points[prev]], points[prev], idx, (idx - points[prev]), mpp[points[prev]]);
+        return psum[points[prev]] + (idx - points[prev]) * mpp[points[prev]];
+    };
+    debug(f(4), f(6));
+    for (int i = 1; i <= q; i++) {
+        cin >> l >> r; r--;
+        cout << f(r) - f(l-1) << endl;
+    }
 }
 
 signed main() {

@@ -233,8 +233,8 @@
   - [x] [Salary Queries](https://cses.fi/problemset/task/1144) *(CSES)*
 - **Builds on it:**
   - [x] [Hotel Queries](https://cses.fi/problemset/task/1143) *(CSES)*
-  - [ ] [Covered Points Count](https://codeforces.com/problemset/problem/1000/C) *(CF — USACO Guide)*
-  - [ ] [Static Range Queries](https://codeforces.com/gym/102951/problem/D) *(CF — USACO Guide)*
+  - [x] [Covered Points Count](https://codeforces.com/problemset/problem/1000/C) *(CF — USACO Guide)*
+  - [x] [Static Range Queries](https://codeforces.com/gym/102951/problem/D) *(CF — USACO Guide)*
   - [ ] [Subarray Sum Queries](https://cses.fi/problemset/task/1190) *(CSES)*
   - [ ] [Range Updates and Sums](https://cses.fi/problemset/task/1735) *(CSES)*
   - [ ] [Count of Smaller Numbers After Self](https://leetcode.com/problems/count-of-smaller-numbers-after-self/) *(LeetCode 315, Hard)*
