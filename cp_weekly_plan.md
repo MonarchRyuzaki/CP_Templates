@@ -237,8 +237,8 @@
   - [x] [Static Range Queries](https://codeforces.com/gym/102951/problem/D) *(CF — USACO Guide)*
   - [ ] [Subarray Sum Queries](https://cses.fi/problemset/task/1190) *(CSES)*
   - [ ] [Range Updates and Sums](https://cses.fi/problemset/task/1735) *(CSES)*
-  - [ ] [Count of Smaller Numbers After Self](https://leetcode.com/problems/count-of-smaller-numbers-after-self/) *(LeetCode 315, Hard)*
-  - [ ] [Reverse Pairs](https://leetcode.com/problems/reverse-pairs/) *(LeetCode 493, Hard)*
+  - [x] [Count of Smaller Numbers After Self](https://leetcode.com/problems/count-of-smaller-numbers-after-self/) *(LeetCode 315, Hard)*
+  - [x] [Reverse Pairs](https://leetcode.com/problems/reverse-pairs/) *(LeetCode 493, Hard)*
 
 ### 9. Bitmasks, Prefix XOR & Binary Trie
 - **Base:**
