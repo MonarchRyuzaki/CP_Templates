@@ -120,20 +120,21 @@
 > Use these alongside [usaco_guide.md](usaco_guide.md) (`--source usaco`) and [cp_algorithms.md](cp_algorithms.md) (`--source cpalgo`). Re-refine this order after each ladder using `python3 cp.py review --all --json`.
 > **Current preferences:** Prioritize **AtCoder ABC `D`/`E`** for observation/derivation muscle and use the **1-sentence editorial** habit when stuck.
 
-### Recommended Ladder Order *(Refined 2027-01-01 from 58 logged solves)*
+### Recommended Ladder Order *(Refined 2027-01-01 from 58 logged solves + CSES 117/400 audit — **strict 1 problem/day**)*
 1. ~~**Ladder 10** — Modular Math, GCD & Combinatorial DP~~ *(✅ Done 2026-12-29 — all 14 problems complete!)*
 2. ~~**Ladder 8** — Segment Tree, Fenwick Tree & Coordinate Compression~~ *(✅ Done 2027-01-01 — all 11 problems complete!)*
-3. **Ladder 2** — Range-Accelerated, Interval & Bitmask DP *(**active!** Targets `dp-state`/`dp-transition`/`sentinel-init` + keeps `SegmentTree.cpp` warm)*
-4. **Ladder 4** — Tree DP, Rerooting & Binary Lifting *(fresh off `dp_p` & `1528A`)*
-5. **Ladder 13** — Digit DP & Probability / Expected-Value DP *(cement `PR003004` + `2220` via `dp_s`, then probability)*
-6. **Ladder 6** — Binary Search + Prefix / Difference / Contribution *(high-leverage ABC `D`/`E` derivation reps)*
-7. **Ladder 1** — Knapsack & State-Space DP *(clean ABC `D` reps)*
-8. **Ladder 3** — State-Space BFS & Layered Dijkstra *(clean ABC `D`/`E` reps)*
-9. **Ladder 5** — DSU, DAGs & Topological Ordering *(quick ABC `D`/`E` reps)*
-10. **Ladder 9** — Bitmasks, Prefix XOR & Binary Trie
-11. **Ladder 11** — Functional Graphs, SCC, 2-SAT & Bridges *(fresh off `1683`/`1684`)*
-12. **Ladder 7** — Two Pointers, Sliding Window & Monotonic Stack / Deque *(unchecked Bases `1645`, `1076`)*
-13. **Ladder 12** — String Hashing, KMP & Prefix-Trie Matching *(unchecked Bases `1753`, `1732`)*
+3. **Ladder 2** — Range-Accelerated, Interval & Bitmask DP *(**active — 6 left**, starts Sun/Mon Jan 3–4; keeps `SegmentTree.cpp` + DP warm)*
+4. **Ladder 4** — Tree DP, Rerooting & Binary Lifting *(**6 left** — added `1130`, `1137`, `1138`; carries `SegmentTree.cpp` straight into trees)*
+5. **Ladder 6** — Binary Search + Prefix / Difference / Contribution *(**5 left** — crisp ABC `D`/`E` derivation palate cleanser targeting `edge-case`/`off-by-one`)*
+6. **Ladder 11** — Functional Graphs, SCC, 2-SAT & Bridges *(**7 left** — added `1678`, `1686`, `1750`; builds directly on `1683`/`1684`)*
+7. **Ladder 13** — Digit DP & Probability / Expected-Value DP *(**7 left** — added `1725` as a clean warm-up before `dp_i`/`dp_j`)*
+8. **Ladder 7** — Two Pointers, Sliding Window & Monotonic Stack / Deque *(**10 left** — keeping `1645`/`1076` unchecked to redo + added `3221`, `3222`; great interview + CP double-dip)*
+9. **Ladder 1** — Knapsack & State-Space DP *(**6 left** — lighter ABC `D` reps; pull forward anytime for a lower-energy 30–40 min day)*
+10. **Ladder 3** — State-Space BFS & Layered Dijkstra *(**11 left** — added `1673`, `1202`)*
+11. **Ladder 5** — DSU, DAGs & Topological Ordering *(**5 left** — quick ABC `D`/`E` + LC hits)*
+12. **Ladder 12** — String Hashing, KMP & Prefix-Trie Matching *(**9 left** — keeping `1753`/`1732` unchecked to redo + added `1731`; `1733` already included)*
+13. **Ladder 9** — Bitmasks, Prefix XOR & Binary Trie *(**5 left**)*
+14. **Ladder 14** — CSES Fundamentals Top-Up *(**11 left** — anti-decay / variety pool, not a blocking grind; pick 1 every 1–2 weeks)*
 
 ### 1. Knapsack & State-Space DP
 - **Base:**
@@ -179,6 +180,8 @@
   - [ ] [Minimum Cost to Make at Least One Valid Path in a Grid](https://leetcode.com/problems/minimum-cost-to-make-at-least-one-valid-path-in-a-grid/) *(LeetCode 1368, Hard)*
   - [ ] [Cheapest Flights Within K Stops](https://leetcode.com/problems/cheapest-flights-within-k-stops/) *(LeetCode 787, Medium)*
   - [ ] [Shortest Path Visiting All Nodes](https://leetcode.com/problems/shortest-path-visiting-all-nodes/) *(LeetCode 847, Hard — `(node, mask)` BFS)*
+  - [ ] [High Score](https://cses.fi/problemset/task/1673) *(CSES)*
+  - [ ] [Investigation](https://cses.fi/problemset/task/1202) *(CSES)*
 
 ### 4. Tree DP, Rerooting & Binary Lifting
 - **Base:**
@@ -189,6 +192,9 @@
   - [ ] [Subtree](https://atcoder.jp/contests/dp/tasks/dp_v) *(AtCoder EDPC)*
   - [ ] [Maximize the Root](https://codeforces.com/problemset/problem/1997/D) *(CF Edu 1500)*
   - [ ] [Tree Jumps](https://codeforces.com/problemset/problem/2070/D) *(CF Edu 1600)*
+  - [ ] [Tree Matching](https://cses.fi/problemset/task/1130) *(CSES)*
+  - [ ] [Subtree Queries](https://cses.fi/problemset/task/1137) *(CSES)*
+  - [ ] [Path Queries](https://cses.fi/problemset/task/1138) *(CSES)*
 
 ### 5. DSU, DAGs & Topological Ordering
 - **Base:**
@@ -217,6 +223,8 @@
   - [ ] [Nearest Smaller Values](https://cses.fi/problemset/task/1645) *(CSES)*
   - [ ] [Sliding Window Median](https://cses.fi/problemset/task/1076) *(CSES)*
 - **Builds on it:**
+  - [ ] [Sliding Window Minimum](https://cses.fi/problemset/task/3221) *(CSES)*
+  - [ ] [Sliding Window Distinct Values](https://cses.fi/problemset/task/3222) *(CSES)*
   - [ ] [Max Min](https://atcoder.jp/contests/abc247/tasks/abc247_e) *(AtCoder ABC247 E, diff 1256)*
   - [ ] [Unstable String](https://codeforces.com/problemset/problem/1535/C) *(CF Edu 1400)*
   - [ ] [Binary String](https://codeforces.com/problemset/problem/1680/C) *(CF Edu 1600)*
@@ -278,6 +286,9 @@
   - [ ] [Reachability in Functional Graph](https://atcoder.jp/contests/abc357/tasks/abc357_e) *(AtCoder ABC357 E, diff 1295)*
   - [ ] [Longest Cycle in a Graph](https://leetcode.com/problems/longest-cycle-in-a-graph/) *(LeetCode 2360, Hard)*
   - [ ] [Critical Connections in a Network](https://leetcode.com/problems/critical-connections-in-a-network/) *(LeetCode 1192, Hard)*
+  - [ ] [Round Trip II](https://cses.fi/problemset/task/1678) *(CSES)*
+  - [ ] [Coin Collector](https://cses.fi/problemset/task/1686) *(CSES)*
+  - [ ] [Planets Queries I](https://cses.fi/problemset/task/1750) *(CSES)*
 
 ### 12. String Hashing, KMP & Prefix-Trie Matching
 - **Base:**
@@ -285,6 +296,7 @@
   - [ ] [Finding Borders](https://cses.fi/problemset/task/1732) *(CSES)*
 - **Builds on it:**
   - [ ] [Finding Periods](https://cses.fi/problemset/task/1733) *(CSES)*
+  - [ ] [Word Combinations](https://cses.fi/problemset/task/1731) *(CSES)*
   - [ ] [Fixed Prefix Permutations](https://codeforces.com/problemset/problem/1792/D) *(CF Edu 1700)*
   - [ ] [Binary String Copying](https://codeforces.com/problemset/problem/1849/C) *(CF Edu 1600)*
   - [ ] [Torn Lucky Ticket](https://codeforces.com/problemset/problem/1895/C) *(CF Edu 1400)*
@@ -300,9 +312,28 @@
   - [ ] [Digit Sum](https://atcoder.jp/contests/dp/tasks/dp_s) *(AtCoder EDPC)*
   - [ ] [Number of Digit One](https://leetcode.com/problems/number-of-digit-one/) *(LeetCode 233, Hard)*
   - [ ] [Numbers With Repeated Digits](https://leetcode.com/problems/numbers-with-repeated-digits/) *(LeetCode 1012, Hard)*
+  - [ ] [Dice Probability](https://cses.fi/problemset/task/1725) *(CSES)*
   - [ ] [Coins](https://atcoder.jp/contests/dp/tasks/dp_i) *(AtCoder EDPC)*
   - [ ] [Sushi](https://atcoder.jp/contests/dp/tasks/dp_j) *(AtCoder EDPC)*
   - [ ] [Segments Covering](https://codeforces.com/problemset/problem/2125/D) *(CF Edu 1600)*
+
+### 14. CSES Fundamentals Top-Up *(Anti-Decay & Variety Pool)*
+> **Standalone basics from the CSES 117/400 audit.** Don't grind this as a single block — pull 1 occasionally as an anti-decay / weekend-variety rep (and do the 3 Geometry tasks together whenever you want basic 2D coverage).
+- **Math & Games:**
+  - [ ] [Prime Multiples](https://cses.fi/problemset/task/2185) *(CSES)*
+  - [ ] [Fibonacci Numbers](https://cses.fi/problemset/task/1722) *(CSES)*
+  - [ ] [Stick Game](https://cses.fi/problemset/task/1729) *(CSES)*
+  - [ ] [Nim Game I](https://cses.fi/problemset/task/1730) *(CSES)*
+- **Range / Query Classics:**
+  - [ ] [Static Range Minimum Queries](https://cses.fi/problemset/task/1647) *(CSES)*
+  - [ ] [Distinct Values Queries](https://cses.fi/problemset/task/1734) *(CSES)*
+- **General Classics & I/O:**
+  - [ ] [Meet in the Middle](https://cses.fi/problemset/task/1628) *(CSES)*
+  - [ ] [Hidden Integer](https://cses.fi/problemset/task/3112) *(CSES)*
+- **Geometry Basics:**
+  - [ ] [Point Location Test](https://cses.fi/problemset/task/2189) *(CSES)*
+  - [ ] [Line Segment Intersection](https://cses.fi/problemset/task/2190) *(CSES)*
+  - [ ] [Polygon Area](https://cses.fi/problemset/task/2191) *(CSES)*
 
 ---
 
