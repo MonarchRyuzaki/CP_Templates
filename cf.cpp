@@ -184,21 +184,20 @@ int lim = 2e5;
 // Segment Tree (Coordinate compression + using the values as index and getting sum/max as query)
 // Number Theory (gcd(x,y) = gcd(x-y, y))
 
-template <typename Merge>
-class SegmentTree {
+class LazySegmentTree {
     int n;
-    vector<int> val;
-    int identity;
-    Merge merge;
+    vector<long long> val;
+    vector<long long> lazy;
+    vector<bool> hasSet;
 
     static int left(int idx) { return 2 * idx; }
     static int right(int idx) { return 2 * idx + 1; }
 
     void pull(int idx) {
-        val[idx] = merge(val[left(idx)], val[right(idx)]);
+        val[idx] = val[left(idx)] + val[right(idx)];
     }
 
-    void build(int idx, int low, int high, const vector<int> &a) {
+    void build(int idx, int low, int high, const vector<long long> &a) {
         if (low == high) {
             val[idx] = a[low];
             return;
@@ -209,80 +208,102 @@ class SegmentTree {
         pull(idx);
     }
 
-    void update(int idx, int low, int high, int pos, int newVal) {
-        if (low == high) {
-            val[idx] = newVal;
+    void applySet(int idx, int low, int high, long long v) {
+        val[idx] = v * (high - low + 1);
+        lazy[idx] = v;
+        hasSet[idx] = true;
+    }
+
+    void applyAdd(int idx, int low, int high, long long v) {
+        if (hasSet[idx]) {
+            // set(S) followed by add(v) == set(S + v)
+            applySet(idx, low, high, lazy[idx] + v);
             return;
         }
+        val[idx] += v * (high - low + 1);
+        lazy[idx] += v;
+    }
+
+    void push(int idx, int low, int high) {
         int mid = midpoint(low, high);
-        if (pos <= mid) update(left(idx), low, mid, pos, newVal);
-        else update(right(idx), mid + 1, high, pos, newVal);
+        if (hasSet[idx]) {
+            applySet(left(idx), low, mid, lazy[idx]);
+            applySet(right(idx), mid + 1, high, lazy[idx]);
+            hasSet[idx] = false;
+            lazy[idx] = 0;
+        } else if (lazy[idx] != 0) {
+            applyAdd(left(idx), low, mid, lazy[idx]);
+            applyAdd(right(idx), mid + 1, high, lazy[idx]);
+            lazy[idx] = 0;
+        }
+    }
+
+    void rangeAdd(int idx, int low, int high, int ql, int qr, long long v) {
+        if (qr < low || ql > high) return;
+        if (ql <= low && high <= qr) {
+            applyAdd(idx, low, high, v);
+            return;
+        }
+        push(idx, low, high);
+        int mid = midpoint(low, high);
+        rangeAdd(left(idx), low, mid, ql, qr, v);
+        rangeAdd(right(idx), mid + 1, high, ql, qr, v);
         pull(idx);
     }
 
-    int query(int idx, int low, int high, int ql, int qr) const {
-        if (qr < low || ql > high) return identity;
-        if (ql <= low && high <= qr) return val[idx];
+    void rangeSet(int idx, int low, int high, int ql, int qr, long long v) {
+        if (qr < low || ql > high) return;
+        if (ql <= low && high <= qr) {
+            applySet(idx, low, high, v);
+            return;
+        }
+        push(idx, low, high);
         int mid = midpoint(low, high);
-        return merge(query(left(idx), low, mid, ql, qr),
-                     query(right(idx), mid + 1, high, ql, qr));
+        rangeSet(left(idx), low, mid, ql, qr, v);
+        rangeSet(right(idx), mid + 1, high, ql, qr, v);
+        pull(idx);
     }
 
-    template <typename Pred>
-    int findFirst(int idx, int low, int high, Pred &pred) const {
-        if (!pred(val[idx])) return 0;
-        if (low == high) return low;
+    long long query(int idx, int low, int high, int ql, int qr) {
+        if (qr < low || ql > high) return 0;
+        if (ql <= low && high <= qr) return val[idx];
+        push(idx, low, high);
         int mid = midpoint(low, high);
-        int res = findFirst(left(idx), low, mid, pred);
-        if (res != 0) return res;
-        return findFirst(right(idx), mid + 1, high, pred);
+        return query(left(idx), low, mid, ql, qr) +
+               query(right(idx), mid + 1, high, ql, qr);
     }
 
 public:
     // a is 1-indexed: a[1..n]
-    SegmentTree(int n, const vector<int> &a, int identity, Merge merge)
-        : n(n), val(4 * n + 4, identity), identity(identity), merge(move(merge)) {
+    LazySegmentTree(int n, const vector<long long> &a)
+        : n(n), val(4 * n + 4, 0), lazy(4 * n + 4, 0), hasSet(4 * n + 4, false) {
         build(1, 1, n, a);
     }
 
-    void update(int pos, int newVal) { update(1, 1, n, pos, newVal); }
-    int query(int ql, int qr) const { return query(1, 1, n, ql, qr); }
-    // First index in [1..n] where pred(val) is true (monotone node predicate, e.g. max >= x); 0 if none
-    template <typename Pred>
-    int findFirst(Pred pred) const { return findFirst(1, 1, n, pred); }
+    void rangeAdd(int ql, int qr, long long v) { rangeAdd(1, 1, n, ql, qr, v); }
+    void rangeSet(int ql, int qr, long long v) { rangeSet(1, 1, n, ql, qr, v); }
+    long long query(int ql, int qr) { return query(1, 1, n, ql, qr); }
 };
 
-vector<int> countSmaller(vector<int>& a) {
-    int n = a.size();
-    auto newIdx = [&](int x) -> int {
-        return x+10000;
-    };
-    int m = 1e5;
-    vi freq(m);
-    SegmentTree st(m, freq, 0, [](int a, int b){
-        return a+b;
-    });
-    vi ans;
-    for (int i = n-1; i >= 0; i--) {
-        ans.pb(st.query(0, newIdx(a[i]-1)));
-        int cur = st.query(newIdx(a[i]), newIdx(a[i]));
-        st.update(newIdx(a[i]), cur+1);
-    }
-    reverse(ans.begin(), ans.end());
-    return ans;
-}
-
 void solve() {
-    cin >> n;
-    vi a(n);
-    for (int i = 0; i < n; i++) {
+    cin >> n >> m;
+    vi a(n+1);
+    for (int i = 1; i <= n; i++) {
         cin >> a[i];
     }
-    vi ans = countSmaller(a);
-    for (auto it: ans) {
-        cout << it << " ";
+    LazySegmentTree st(n, a);
+    for (int i = 1; i <= m; i++) {
+        cin >> x >> l >> r;
+        if (x == 1) {
+            cin >> v;
+            st.rangeAdd(l, r, v);
+        } else if (x == 2) {
+            cin >> v;
+            st.rangeSet(l, r, v);
+        } else {
+            cout << st.query(l, r) << endl;
+        }
     }
-    cout << endl;
 }
 
 signed main() {

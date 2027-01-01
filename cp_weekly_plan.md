@@ -120,10 +120,10 @@
 > Use these alongside [usaco_guide.md](usaco_guide.md) (`--source usaco`) and [cp_algorithms.md](cp_algorithms.md) (`--source cpalgo`). Re-refine this order after each ladder using `python3 cp.py review --all --json`.
 > **Current preferences:** Prioritize **AtCoder ABC `D`/`E`** for observation/derivation muscle and use the **1-sentence editorial** habit when stuck.
 
-### Recommended Ladder Order *(Refined 2026-12-29 from 52 logged solves)*
+### Recommended Ladder Order *(Refined 2027-01-01 from 58 logged solves)*
 1. ~~**Ladder 10** — Modular Math, GCD & Combinatorial DP~~ *(✅ Done 2026-12-29 — all 14 problems complete!)*
-2. **Ladder 8** — Segment Tree, Fenwick Tree & Coordinate Compression *(**active!** Follow-up from `1144`; sharpens `off-by-one`/`edge-case`)*
-3. **Ladder 2** — Range-Accelerated, Interval & Bitmask DP *(reinforce `dp_m` range-sum momentum + Bitmask DP `dp_o`/`1690`/`abc180_e`)*
+2. ~~**Ladder 8** — Segment Tree, Fenwick Tree & Coordinate Compression~~ *(✅ Done 2027-01-01 — all 11 problems complete!)*
+3. **Ladder 2** — Range-Accelerated, Interval & Bitmask DP *(**active!** Targets `dp-state`/`dp-transition`/`sentinel-init` + keeps `SegmentTree.cpp` warm)*
 4. **Ladder 4** — Tree DP, Rerooting & Binary Lifting *(fresh off `dp_p` & `1528A`)*
 5. **Ladder 13** — Digit DP & Probability / Expected-Value DP *(cement `PR003004` + `2220` via `dp_s`, then probability)*
 6. **Ladder 6** — Binary Search + Prefix / Difference / Contribution *(high-leverage ABC `D`/`E` derivation reps)*
@@ -235,8 +235,8 @@
   - [x] [Hotel Queries](https://cses.fi/problemset/task/1143) *(CSES)*
   - [x] [Covered Points Count](https://codeforces.com/problemset/problem/1000/C) *(CF — USACO Guide)*
   - [x] [Static Range Queries](https://codeforces.com/gym/102951/problem/D) *(CF — USACO Guide)*
-  - [ ] [Subarray Sum Queries](https://cses.fi/problemset/task/1190) *(CSES)*
-  - [ ] [Range Updates and Sums](https://cses.fi/problemset/task/1735) *(CSES)*
+  - [x] [Subarray Sum Queries](https://cses.fi/problemset/task/1190) *(CSES)*
+  - [x] [Range Updates and Sums](https://cses.fi/problemset/task/1735) *(CSES)*
   - [x] [Count of Smaller Numbers After Self](https://leetcode.com/problems/count-of-smaller-numbers-after-self/) *(LeetCode 315, Hard)*
   - [x] [Reverse Pairs](https://leetcode.com/problems/reverse-pairs/) *(LeetCode 493, Hard)*
 

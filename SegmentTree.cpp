@@ -1,20 +1,32 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-// 1-indexed Segment Tree (point update, range query)
+// 1-indexed generic Segment Tree (point update, range query)
+//   T           = node type (int, long long, or any custom struct)
 //   idx         = current tree box index (root = 1; children: left(idx), right(idx))
 //   [low, high] = array slice covered by box idx
 //   val[idx]    = merged answer for a[low..high]
 //
 // Usage:
-//   SegmentTree seg(n, arr, 0LL, plus<>{});
-//   SegmentTree seg(n, arr, LLONG_MAX, [](int a, int b) { return min(a, b); });
-//   seg.findFirst([&](int mx) { return mx >= x; });  // max tree; returns 0 if none
-template <typename Merge>
+//   // 1. Scalar (sum / min / findFirst):
+//   SegmentTree segSum(n, arr, 0, plus<>{});                        // vector<int>
+//   SegmentTree segMin(n, arr, LLONG_MAX, [](long long a, long long b) { return min(a, b); });
+//   int pos = segMax.findFirst([&](int mx) { return mx >= x; });    // 0 if none
+//
+//   // 2. Custom node struct (keep identity neutral under merge):
+//   struct Node { long long sum = 0, mn = LLONG_MAX; };
+//   vector<Node> nodes(n + 1);
+//   for (int i = 1; i <= n; i++) nodes[i] = {arr[i], arr[i]};
+//   SegmentTree seg(n, nodes, Node{}, [](const Node &a, const Node &b) {
+//       return Node{a.sum + b.sum, min(a.mn, b.mn)};
+//   });
+//   seg.update(pos, Node{newVal, newVal});
+//   auto res = seg.query(l, r);                                     // res.sum, res.mn
+template <typename T, typename Merge>
 class SegmentTree {
     int n;
-    vector<int> val;
-    int identity;
+    vector<T> val;
+    T identity;
     Merge merge;
 
     static int left(int idx) { return 2 * idx; }
@@ -24,7 +36,7 @@ class SegmentTree {
         val[idx] = merge(val[left(idx)], val[right(idx)]);
     }
 
-    void build(int idx, int low, int high, const vector<int> &a) {
+    void build(int idx, int low, int high, const vector<T> &a) {
         if (low == high) {
             val[idx] = a[low];
             return;
@@ -35,7 +47,7 @@ class SegmentTree {
         pull(idx);
     }
 
-    void update(int idx, int low, int high, int pos, int newVal) {
+    void update(int idx, int low, int high, int pos, const T &newVal) {
         if (low == high) {
             val[idx] = newVal;
             return;
@@ -46,7 +58,7 @@ class SegmentTree {
         pull(idx);
     }
 
-    int query(int idx, int low, int high, int ql, int qr) const {
+    T query(int idx, int low, int high, int ql, int qr) const {
         if (qr < low || ql > high) return identity;
         if (ql <= low && high <= qr) return val[idx];
         int mid = midpoint(low, high);
@@ -66,13 +78,13 @@ class SegmentTree {
 
 public:
     // a is 1-indexed: a[1..n]
-    SegmentTree(int n, const vector<int> &a, int identity, Merge merge)
-        : n(n), val(4 * n + 4, identity), identity(identity), merge(move(merge)) {
+    SegmentTree(int n, const vector<T> &a, T identity, Merge merge)
+        : n(n), val(4 * n + 4, identity), identity(move(identity)), merge(move(merge)) {
         build(1, 1, n, a);
     }
 
-    void update(int pos, int newVal) { update(1, 1, n, pos, newVal); }
-    int query(int ql, int qr) const { return query(1, 1, n, ql, qr); }
+    void update(int pos, const T &newVal) { update(1, 1, n, pos, newVal); }
+    T query(int ql, int qr) const { return query(1, 1, n, ql, qr); }
     // First index in [1..n] where pred(val) is true (monotone node predicate, e.g. max >= x); 0 if none
     template <typename Pred>
     int findFirst(Pred pred) const { return findFirst(1, 1, n, pred); }
